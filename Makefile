@@ -35,7 +35,7 @@ PLUS := +dumpfile=$(WAVE)
 endif
 
 # make check: every tb/tests/*.f, lint once, sim per seed; summary in logs/summary.txt
-TESTS ?= $(sort $(basename $(notdir $(wildcard tb/tests/*.f))))
+TESTS ?= $(filter-out tb_fifo_bad_depth,$(sort $(basename $(notdir $(wildcard tb/tests/*.f)))))
 SEEDS ?= 1
 
 .PHONY: help check-sources lint lint-rtl build sim run waves check neg regress cov formal clean
