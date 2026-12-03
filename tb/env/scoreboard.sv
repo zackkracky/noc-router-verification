@@ -1,4 +1,4 @@
-// scoreboard.sv - End-to-end NoC router scoreboard v1 + XY reference model
+// scoreboard.sv - End-to-end NoC router scoreboard (V08 no_flit_lost) + XY reference model
 `default_nettype none
 
 module scoreboard #(
@@ -6,19 +6,17 @@ module scoreboard #(
   parameter int unsigned NUM_VCS       = noc_pkg::DEF_NUM_VCS,
   parameter int unsigned X_COORD       = 3,
   parameter int unsigned Y_COORD       = 3,
-  parameter int unsigned MAX_PKT_FLITS = 16,
-  parameter int unsigned MAX_Q_DEPTH   = 64
+  parameter int unsigned MAX_PKT_FLITS = 16
 ) (
-  /* verilator lint_off UNUSEDSIGNAL */
   input wire logic clk,
   input wire logic rst_n
-  /* verilator lint_on UNUSEDSIGNAL */
 );
   import noc_pkg::*;
 
   localparam int unsigned VC_W      = vc_w(NUM_VCS);
   localparam int unsigned NUM_Q     = NUM_PORTS * NUM_VCS;
   localparam int unsigned Q_W       = $clog2(NUM_Q);
+  localparam int unsigned MAX_PKTS  = (1 << PKT_ID_W);
   localparam logic [COORD_W-1:0] XC = COORD_W'(X_COORD);
   localparam logic [COORD_W-1:0] YC = COORD_W'(Y_COORD);
 
@@ -46,156 +44,194 @@ module scoreboard #(
   endfunction
 
   // -------------------------------------------------------------------------
-  // Packet storage & v1 ring buffers (flattened [src_port * NUM_VCS + src_vc])
+  // Packet storage (indexed by pkt_id) + open-packet table per (out_port, out_vc)
   // -------------------------------------------------------------------------
   typedef struct {
-    logic [PKT_ID_W-1:0]   pkt_id;
     port_e                 exp_port;
     int unsigned           len;
     logic [FLIT_WIDTH-1:0] flits [MAX_PKT_FLITS];
   } pkt_t;
 
-  pkt_t        sent_buf [NUM_Q][MAX_Q_DEPTH];
-  int unsigned q_head   [NUM_Q];
-  int unsigned q_tail   [NUM_Q];
-  int unsigned q_cnt    [NUM_Q];
-  int unsigned rx_flits [NUM_Q];
+  pkt_t                  sb_pkt     [MAX_PKTS];
+  bit                    pkt_live   [MAX_PKTS];
+  bit                    pkt_open   [MAX_PKTS];
+
+  bit                    ovc_active [NUM_Q];
+  logic [PKT_ID_W-1:0]   ovc_pkt_id [NUM_Q];
+  int unsigned           ovc_rx_idx [NUM_Q];
+
   int unsigned err_count = 0;
 
-  // -------------------------------------------------------------------------
-  // Scoreboard v2 Design (Phase 1b: 14-17 Dec)
-  // - Track active open packets per (output_port, out_vc) in a table:
-  //   open_pkt[NUM_PORTS * NUM_VCS] + active_valid[NUM_PORTS * NUM_VCS].
-  // - On HEAD: look up matching sent packet, bind to open_pkt[out_port, out_vc],
-  //   and check exp_port == out_port.
-  // - On BODY: attribute flit directly to open_pkt[out_port, out_vc] so
-  //   interleaved BODY flits across different VCs on the same link never collide.
-  // - On TAIL / HEAD_TAIL: complete verification and clear active_valid.
-  // -------------------------------------------------------------------------
-
-  // Flush queues on reset so mid-traffic reset tests do not false-fail
+  /* verilator lint_off BLKSEQ */
+  // Flush active packet tables on reset; never erase err_count
   task automatic flush();
-    for (int i = 0; i < int'(NUM_Q); i++) begin
-      q_head[i]   = 0;
-      q_tail[i]   = 0;
-      q_cnt[i]    = 0;
-      rx_flits[i] = 0;
+    for (int i = 0; i < int'(MAX_PKTS); i++) begin
+      pkt_live[i] = 1'b0;
+      pkt_open[i] = 1'b0;
     end
-    err_count = 0;
+    for (int i = 0; i < int'(NUM_Q); i++) begin
+      ovc_active[i] = 1'b0;
+      ovc_pkt_id[i] = '0;
+      ovc_rx_idx[i] = 0;
+    end
   endtask
 
-  // Driver hook: push a complete packet when injected on (src_port, src_vc)
+  always @(posedge clk) begin
+    if (!rst_n) begin
+      flush();
+    end
+  end
+  /* verilator lint_on BLKSEQ */
+
+  // Driver hook: push a complete packet when injected (checks pkt_id uniqueness)
   task automatic push_sent_pkt(
-    input port_e                 src_port,
-    input logic [VC_W-1:0]       src_vc,
     input logic [FLIT_WIDTH-1:0] pkt_flits[$]
   );
     pkt_t pkt;
     /* verilator lint_off UNUSEDSIGNAL */
     hdr_t head_hdr;
     /* verilator lint_on UNUSEDSIGNAL */
-    logic [Q_W-1:0] qi;
+    logic [PKT_ID_W-1:0] pid;
 
     if (pkt_flits.size() == 0 || pkt_flits.size() > int'(MAX_PKT_FLITS)) begin
-      $error("scoreboard: invalid pkt_flits size %0d", pkt_flits.size());
-      err_count++;
-      return;
-    end
-    qi = q_idx(src_port, src_vc);
-    if (q_cnt[qi] >= MAX_Q_DEPTH) begin
-      $error("scoreboard: queue overflow on src=%0d vc=%0d", src_port, src_vc);
+      $error("SCOREBOARD MISMATCH: invalid pkt_flits size %0d", pkt_flits.size());
       err_count++;
       return;
     end
 
-    head_hdr     = hdr_t'(pkt_flits[0][FLIT_WIDTH-1 -: HDR_W]);
-    pkt.pkt_id   = head_hdr.pkt_id;
+    head_hdr = hdr_t'(pkt_flits[0][FLIT_WIDTH-1 -: HDR_W]);
+    pid      = head_hdr.pkt_id;
+
+    if (pkt_live[pid]) begin
+      $error("SCOREBOARD MISMATCH: duplicate outstanding pkt_id=%0d on push", pid);
+      err_count++;
+      return;
+    end
+
     pkt.exp_port = expected_port(head_hdr.dst_x, head_hdr.dst_y);
     pkt.len      = pkt_flits.size();
     for (int i = 0; i < pkt_flits.size(); i++) begin
       pkt.flits[i] = pkt_flits[i];
     end
 
-    sent_buf[qi][q_tail[qi]] = pkt;
-    q_tail[qi] = (q_tail[qi] + 1) % MAX_Q_DEPTH;
-    q_cnt[qi]++;
+    sb_pkt[pid]   = pkt;
+    pkt_live[pid] = 1'b1;
+    pkt_open[pid] = 1'b0;
   endtask
 
-  // Monitor hook: check egress flits (v1 checks complete packet on TAIL / HEAD_TAIL)
+  // Monitor hook: match on pkt_id at HEAD and track open packets by (out_port, out_vc)
   task automatic check_egress_flit(
     input int unsigned           cycle,
     input port_e                 out_port,
     input logic [VC_W-1:0]       out_vc,
-    input port_e                 src_port,
-    input logic [VC_W-1:0]       src_vc,
     input logic [FLIT_WIDTH-1:0] flit
   );
     /* verilator lint_off UNUSEDSIGNAL */
     hdr_t hdr;
     /* verilator lint_on UNUSEDSIGNAL */
-    pkt_t exp_pkt;
-    logic [Q_W-1:0] qi;
-    int unsigned    idx;
+    logic [PKT_ID_W-1:0] pid;
+    logic [Q_W-1:0]      qi;
+    int unsigned         idx;
 
-    qi  = q_idx(src_port, src_vc);
     hdr = hdr_t'(flit[FLIT_WIDTH-1 -: HDR_W]);
+    pid = hdr.pkt_id;
+    qi  = q_idx(out_port, out_vc);
 
-    if (q_cnt[qi] == 0) begin
-      $error("SCOREBOARD MISMATCH: pkt_id=%0d cycle=%0d unexpected flit on empty queue (src=%0d vc=%0d)",
-             hdr.pkt_id, cycle, src_port, out_vc);
-      err_count++;
-      return;
-    end
+    if ((hdr.ftype == HEAD) || (hdr.ftype == HEAD_TAIL)) begin
+      if (ovc_active[qi]) begin
+        $error("SCOREBOARD MISMATCH: pkt_id=%0d cycle=%0d HEAD on active out_port=%0d out_vc=%0d (open pkt_id=%0d)",
+               pid, cycle, out_port, out_vc, ovc_pkt_id[qi]);
+        err_count++;
+        return;
+      end
+      if (!pkt_live[pid]) begin
+        $error("SCOREBOARD MISMATCH: pkt_id=%0d cycle=%0d unexpected HEAD on out_port=%0d out_vc=%0d",
+               pid, cycle, out_port, out_vc);
+        err_count++;
+        return;
+      end
+      if (pkt_open[pid]) begin
+        $error("SCOREBOARD MISMATCH: pkt_id=%0d cycle=%0d duplicate HEAD while already open",
+               pid, cycle);
+        err_count++;
+        return;
+      end
 
-    exp_pkt = sent_buf[qi][q_head[qi]];
-    idx     = rx_flits[qi];
-
-    if (hdr.pkt_id != exp_pkt.pkt_id) begin
-      $error("SCOREBOARD MISMATCH: cycle=%0d expected pkt_id=%0d, got pkt_id=%0d",
-             cycle, exp_pkt.pkt_id, hdr.pkt_id);
-      err_count++;
-    end
-
-    if (out_port != exp_pkt.exp_port) begin
-      $error("SCOREBOARD MISMATCH: pkt_id=%0d cycle=%0d expected port=%0d, got port=%0d",
-             hdr.pkt_id, cycle, exp_pkt.exp_port, out_port);
-      err_count++;
-    end
-
-    if (idx >= exp_pkt.len) begin
-      $error("SCOREBOARD MISMATCH: pkt_id=%0d cycle=%0d extra flit (expected len=%0d)",
-             hdr.pkt_id, cycle, exp_pkt.len);
-      err_count++;
-    end else if (flit !== exp_pkt.flits[idx]) begin
-      $error("SCOREBOARD MISMATCH: pkt_id=%0d cycle=%0d flit[%0d] expected=%h, got=%h",
-             hdr.pkt_id, cycle, idx, exp_pkt.flits[idx], flit);
-      err_count++;
-    end
-
-    rx_flits[qi]++;
-
-    if ((hdr.ftype == TAIL) || (hdr.ftype == HEAD_TAIL)) begin
-      if (rx_flits[qi] != exp_pkt.len) begin
-        $error("SCOREBOARD MISMATCH: pkt_id=%0d cycle=%0d expected flit_count=%0d, got=%0d",
-               hdr.pkt_id, cycle, exp_pkt.len, rx_flits[qi]);
+      if (out_port != sb_pkt[pid].exp_port) begin
+        $error("SCOREBOARD MISMATCH: pkt_id=%0d cycle=%0d expected port=%0d, got port=%0d",
+               pid, cycle, sb_pkt[pid].exp_port, out_port);
         err_count++;
       end
-      q_head[qi]   = (q_head[qi] + 1) % MAX_Q_DEPTH;
-      q_cnt[qi]--;
-      rx_flits[qi] = 0;
+
+      if (flit !== sb_pkt[pid].flits[0]) begin
+        $error("SCOREBOARD MISMATCH: pkt_id=%0d cycle=%0d flit[0] expected=%h, got=%h",
+               pid, cycle, sb_pkt[pid].flits[0], flit);
+        err_count++;
+      end
+
+      if (hdr.ftype == HEAD_TAIL) begin
+        if (sb_pkt[pid].len != 1) begin
+          $error("SCOREBOARD MISMATCH: pkt_id=%0d cycle=%0d expected flit_count=%0d, got=1",
+                 pid, cycle, sb_pkt[pid].len);
+          err_count++;
+        end
+        pkt_live[pid] = 1'b0;
+        pkt_open[pid] = 1'b0;
+      end else begin
+        pkt_open[pid]   = 1'b1;
+        ovc_active[qi]  = 1'b1;
+        ovc_pkt_id[qi]  = pid;
+        ovc_rx_idx[qi]  = 1;
+      end
+    end else begin
+      // BODY or TAIL: verify out_vc continuity against open packet on (out_port, out_vc)
+      if (!ovc_active[qi]) begin
+        $error("SCOREBOARD MISMATCH: pkt_id=%0d cycle=%0d %s on inactive out_port=%0d out_vc=%0d",
+               pid, cycle, (hdr.ftype == TAIL) ? "TAIL" : "BODY", out_port, out_vc);
+        err_count++;
+        return;
+      end
+      if (pid != ovc_pkt_id[qi]) begin
+        $error("SCOREBOARD MISMATCH: cycle=%0d out_vc continuity mismatch on out_port=%0d out_vc=%0d (expected pkt_id=%0d, got pkt_id=%0d)",
+               cycle, out_port, out_vc, ovc_pkt_id[qi], pid);
+        err_count++;
+        return;
+      end
+
+      idx = ovc_rx_idx[qi];
+      if (idx >= sb_pkt[pid].len) begin
+        $error("SCOREBOARD MISMATCH: pkt_id=%0d cycle=%0d extra flit (expected len=%0d)",
+               pid, cycle, sb_pkt[pid].len);
+        err_count++;
+      end else if (flit !== sb_pkt[pid].flits[idx]) begin
+        $error("SCOREBOARD MISMATCH: pkt_id=%0d cycle=%0d flit[%0d] expected=%h, got=%h",
+               pid, cycle, idx, sb_pkt[pid].flits[idx], flit);
+        err_count++;
+      end
+
+      ovc_rx_idx[qi]++;
+
+      if (hdr.ftype == TAIL) begin
+        if (ovc_rx_idx[qi] != sb_pkt[pid].len) begin
+          $error("SCOREBOARD MISMATCH: pkt_id=%0d cycle=%0d expected flit_count=%0d, got=%0d",
+                 pid, cycle, sb_pkt[pid].len, ovc_rx_idx[qi]);
+          err_count++;
+        end
+        ovc_active[qi] = 1'b0;
+        ovc_rx_idx[qi] = 0;
+        pkt_live[pid]  = 1'b0;
+        pkt_open[pid]  = 1'b0;
+      end
     end
   endtask
 
-  // End-of-test check: every queue must be empty (no_flit_lost / P18)
+  // End-of-test check: every pushed packet must be delivered (V08 no_flit_lost)
   task automatic check_end_of_test(output bit ok);
     ok = (err_count == 0);
-    for (int i = 0; i < int'(NUM_Q); i++) begin
-      if (q_cnt[i] != 0) begin
+    for (int i = 0; i < int'(MAX_PKTS); i++) begin
+      if (pkt_live[i]) begin
         ok = 1'b0;
-                for (int k = 0; k < int'(q_cnt[i]); k++) begin
-          $error("SCOREBOARD FAIL: undelivered pkt_id=%0d in queue=%0d",
-                 sent_buf[i][(q_head[i] + k) % MAX_Q_DEPTH].pkt_id, i);
-        end
+        $error("SCOREBOARD FAIL: V08 no_flit_lost undelivered pkt_id=%0d", i);
       end
     end
   endtask

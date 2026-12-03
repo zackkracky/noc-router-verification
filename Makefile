@@ -87,6 +87,7 @@ run: sim
 # Keep a separate summary so positive and expected-fail results cannot mask each other.
 neg:
 	@$(MAKE) --no-print-directory build TEST=tb_fifo_link SIM=verilator
+	@$(MAKE) --no-print-directory build TEST=tb_scoreboard SIM=verilator
 	@ulimit -c 0; mkdir -p $(LOGDIR); : > $(LOGDIR)/negative-summary.txt; fail=0; \
 	for mode in bad_framing bad_vc; do \
 	  case $$mode in \
@@ -95,6 +96,19 @@ neg:
 	  esac; \
 	  rc=0; obj_tb_fifo_link/sim +$$mode >$(LOGDIR)/tb_fifo_link_$$mode.log 2>&1 || rc=$$?; \
 	  if test $$rc -ne 0 && grep -F '%Fatal' $(LOGDIR)/tb_fifo_link_$$mode.log | grep -Fq "$$expected"; then \
+	    result=PASS; else result=FAIL; fail=1; fi; \
+	  printf '%s %s (exit=%s)\n' "$$mode" "$$result" "$$rc" | tee -a $(LOGDIR)/negative-summary.txt; \
+	done; \
+	for mode in neg_wrong_port neg_bad_payload neg_dropped_tail neg_extra_flit neg_reused_pkt_id; do \
+	  case $$mode in \
+	    neg_wrong_port)    expected='expected port=' ;; \
+	    neg_bad_payload)   expected='expected=.*got=' ;; \
+	    neg_dropped_tail)  expected='V08 no_flit_lost undelivered' ;; \
+	    neg_extra_flit)    expected='extra flit' ;; \
+	    neg_reused_pkt_id) expected='duplicate outstanding pkt_id' ;; \
+	  esac; \
+	  rc=0; obj_tb_scoreboard/sim +$$mode >$(LOGDIR)/tb_scoreboard_$$mode.log 2>&1 || rc=$$?; \
+	  if test $$rc -ne 0 && grep -Eq "$$expected" $(LOGDIR)/tb_scoreboard_$$mode.log; then \
 	    result=PASS; else result=FAIL; fail=1; fi; \
 	  printf '%s %s (exit=%s)\n' "$$mode" "$$result" "$$rc" | tee -a $(LOGDIR)/negative-summary.txt; \
 	done; exit $$fail
