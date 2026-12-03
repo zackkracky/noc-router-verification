@@ -17,23 +17,14 @@ module scoreboard #(
   localparam int unsigned NUM_Q     = NUM_PORTS * NUM_VCS;
   localparam int unsigned Q_W       = $clog2(NUM_Q);
   localparam int unsigned MAX_PKTS  = (1 << PKT_ID_W);
-  localparam logic [COORD_W-1:0] XC = COORD_W'(X_COORD);
-  localparam logic [COORD_W-1:0] YC = COORD_W'(Y_COORD);
 
-  // -------------------------------------------------------------------------
-  // Golden XY Reference Model (independent of Revanth's route_unit RTL)
-  // Direct comparisons avoid 3-bit unsigned-subtraction underflow.
-  // Edge guards (0 / 7) prevent Verilator UNSIGNED / CMPCONST warnings.
-  // -------------------------------------------------------------------------
-  function automatic port_e expected_port(
+  function automatic port_e expected_port(                                  //XY from the sign of dx, then dy; shares no structure with route_unit
     input logic [COORD_W-1:0] dst_x,
     input logic [COORD_W-1:0] dst_y
   );
-    if ((X_COORD < 7) && (dst_x > XC))      return E;
-    else if ((X_COORD > 0) && (dst_x < XC)) return W;
-    else if ((Y_COORD < 7) && (dst_y > YC)) return N;
-    else if ((Y_COORD > 0) && (dst_y < YC)) return S;
-    else                                    return L;
+    int dx = int'(dst_x) - int'(X_COORD);                                    //signed, no unsigned underflow
+    int dy = int'(dst_y) - int'(Y_COORD);
+    return (dx > 0) ? E : (dx < 0) ? W : (dy > 0) ? N : (dy < 0) ? S : L;
   endfunction
 
   function automatic logic [Q_W-1:0] q_idx(
@@ -43,9 +34,7 @@ module scoreboard #(
     return Q_W'((int'(p) * int'(NUM_VCS)) + int'(v));
   endfunction
 
-  // -------------------------------------------------------------------------
-  // Packet storage (indexed by pkt_id) + open-packet table per (out_port, out_vc)
-  // -------------------------------------------------------------------------
+  //packet storage by pkt_id; open-packet table by (out_port, out_vc)
   typedef struct {
     port_e                 exp_port;
     int unsigned           len;
@@ -83,6 +72,28 @@ module scoreboard #(
   end
   /* verilator lint_on BLKSEQ */
 
+  // s2 grammar: HEAD..BODY*..TAIL or one HEAD_TAIL, flit_idx = position, one pkt_id
+  function automatic bit pkt_grammar_ok(input logic [FLIT_WIDTH-1:0] pkt_flits[$]);
+    /* verilator lint_off UNUSEDSIGNAL */
+    hdr_t h;                                                                 //coordinates unused here
+    hdr_t h0 = hdr_t'(pkt_flits[0][FLIT_WIDTH-1 -: HDR_W]);
+    /* verilator lint_on UNUSEDSIGNAL */
+    int   n  = pkt_flits.size();
+    for (int i = 0; i < n; i++) begin
+      h = hdr_t'(pkt_flits[i][FLIT_WIDTH-1 -: HDR_W]);
+      if ((n == 1 && h.ftype != HEAD_TAIL) ||
+          (n > 1 && i == 0 && h.ftype != HEAD) ||
+          (n > 1 && i == n-1 && h.ftype != TAIL) ||
+          (n > 1 && i > 0 && i < n-1 && h.ftype != BODY) ||
+          (int'(h.flit_idx) != i) || (h.pkt_id != h0.pkt_id)) begin
+        $error("SCOREBOARD MISMATCH: malformed sent packet pkt_id=%0d at flit %0d (ftype=%0d idx=%0d)",
+               h0.pkt_id, i, h.ftype, h.flit_idx);
+        return 1'b0;
+      end
+    end
+    return 1'b1;
+  endfunction
+
   // Driver hook: push a complete packet when injected (checks pkt_id uniqueness)
   task automatic push_sent_pkt(
     input logic [FLIT_WIDTH-1:0] pkt_flits[$]
@@ -101,6 +112,11 @@ module scoreboard #(
 
     head_hdr = hdr_t'(pkt_flits[0][FLIT_WIDTH-1 -: HDR_W]);
     pid      = head_hdr.pkt_id;
+
+    if (!pkt_grammar_ok(pkt_flits)) begin                                    //s2: reject malformed stimulus at the source
+      err_count++;
+      return;
+    end
 
     if (pkt_live[pid]) begin
       $error("SCOREBOARD MISMATCH: duplicate outstanding pkt_id=%0d on push", pid);

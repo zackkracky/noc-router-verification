@@ -27,7 +27,7 @@ module tb_scoreboard;
     input logic [COORD_W-1:0]    dy,
     input logic [PKT_ID_W-1:0]   pid,
     input logic [FLIT_IDX_W-1:0] fidx,
-    input logic [33:0]           pay
+    input logic [FLIT_W-HDR_W-1:0] pay
   );
     hdr_t h;
     h = '{ftype: ft, dst_x: dx, dst_y: dy, src_x: 3'd3, src_y: 3'd3, pkt_id: pid, flit_idx: fidx};
@@ -73,15 +73,26 @@ module tb_scoreboard;
       $finish;
     end
 
-        if ($test$plusargs("neg_extra_flit")) begin
+    if ($test$plusargs("neg_extra_flit")) begin
       q1.push_back(mk_flit(HEAD, 3'd3, 3'd5, 8'd13, 8'd0, 34'h11));
       q1.push_back(mk_flit(BODY, 3'd3, 3'd5, 8'd13, 8'd1, 34'h22));
-      dut.push_sent_pkt(q1);
+      q1.push_back(mk_flit(TAIL, 3'd3, 3'd5, 8'd13, 8'd2, 34'h33));
+      dut.push_sent_pkt(q1);                                                 //well-formed H,B,T
       dut.check_egress_flit(10, N, 1'b0, q1[0]);
       dut.check_egress_flit(11, N, 1'b0, q1[1]);
-      dut.check_egress_flit(12, N, 1'b0, mk_flit(TAIL, 3'd3, 3'd5, 8'd13, 8'd2, 34'h33)); // extra flit
+      dut.check_egress_flit(12, N, 1'b0, q1[1]);                             //duplicated BODY
+      dut.check_egress_flit(13, N, 1'b0, q1[2]);                             //TAIL arrives as a 4th flit
       dut.check_end_of_test(ok);
       if (!ok) $fatal(1, "neg_extra_flit caught");
+      $finish;
+    end
+
+    if ($test$plusargs("neg_malformed_pkt")) begin
+      q1.push_back(mk_flit(HEAD, 3'd3, 3'd5, 8'd15, 8'd0, 34'h11));
+      q1.push_back(mk_flit(BODY, 3'd3, 3'd5, 8'd15, 8'd1, 34'h22));         //no TAIL
+      dut.push_sent_pkt(q1);
+      dut.check_end_of_test(ok);
+      if (!ok) $fatal(1, "neg_malformed_pkt caught");
       $finish;
     end
 

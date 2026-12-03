@@ -100,21 +100,20 @@ neg:
 	    result=PASS; else result=FAIL; fail=1; fi; \
 	  printf '%s %s (exit=%s)\n' "$$mode" "$$result" "$$rc" | tee -a $(LOGDIR)/negative-summary.txt; \
 	done; \
-<<<<<<< HEAD
-	for mode in neg_wrong_port neg_bad_payload neg_dropped_tail neg_extra_flit neg_reused_pkt_id; do \
+	for mode in neg_wrong_port neg_bad_payload neg_dropped_tail neg_extra_flit neg_reused_pkt_id neg_malformed_pkt; do \
 	  case $$mode in \
 	    neg_wrong_port)    expected='expected port=' ;; \
 	    neg_bad_payload)   expected='expected=.*got=' ;; \
 	    neg_dropped_tail)  expected='V08 no_flit_lost undelivered' ;; \
-	    neg_extra_flit)    expected='extra flit' ;; \
+	    neg_extra_flit)    expected='flit\[2\] expected=' ;; \
 	    neg_reused_pkt_id) expected='duplicate outstanding pkt_id' ;; \
+	    neg_malformed_pkt) expected='malformed sent packet' ;; \
 	  esac; \
 	  rc=0; obj_tb_scoreboard/sim +$$mode >$(LOGDIR)/tb_scoreboard_$$mode.log 2>&1 || rc=$$?; \
 	  if test $$rc -ne 0 && grep -Eq "$$expected" $(LOGDIR)/tb_scoreboard_$$mode.log; then \
 	    result=PASS; else result=FAIL; fail=1; fi; \
 	  printf '%s %s (exit=%s)\n' "$$mode" "$$result" "$$rc" | tee -a $(LOGDIR)/negative-summary.txt; \
-	done; exit $$fail
-=======
+	done; \
      rc=0; verilator --lint-only -Wall -Wno-UNDRIVEN -Wno-UNUSEDSIGNAL \
        --top-module tb_fifo_bad_depth -f tb/tests/tb_fifo_bad_depth.f \
        >$(LOGDIR)/tb_fifo_bad_depth_lint.log 2>&1 || rc=$$?; \
@@ -127,7 +126,6 @@ neg:
        fail=1; \
      fi; \
      exit $$fail
->>>>>>> origin/main
 
 waves:
 	@f=$$(ls -t $(LOGDIR)/$(TEST)_s$(SEED).fst $(LOGDIR)/$(TEST)_s$(SEED).vcd 2>/dev/null | head -1); \
