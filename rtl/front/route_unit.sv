@@ -8,12 +8,12 @@ module route_unit #(
     parameter int unsigned NUM_VCS = noc_pkg::DEF_NUM_VCS,
     parameter int unsigned BUFFER_DEPTH = noc_pkg::DEF_BUFFER_DEPTH
 ) (
-    input  logic [noc_pkg::COORD_W-1:0] dst_x,
-    input  logic [noc_pkg::COORD_W-1:0] dst_y,
+    input  wire logic [noc_pkg::COORD_W-1:0] dst_x,
+    input  wire logic [noc_pkg::COORD_W-1:0] dst_y,
 
     /* verilator lint_off UNUSEDSIGNAL */
-    input  logic [noc_pkg::PORT_W-1:0] in_port,
-    input  logic [noc_pkg::NUM_PORTS-1:0][NUM_VCS-1:0]
+    input  wire logic [noc_pkg::PORT_W-1:0] in_port,
+    input  wire logic [noc_pkg::NUM_PORTS-1:0][NUM_VCS-1:0]
                 [noc_pkg::cnt_w(BUFFER_DEPTH)-1:0] route_credit,
     /* verilator lint_on UNUSEDSIGNAL */
 
@@ -50,6 +50,10 @@ module route_unit #(
             end
 
         end else begin : gen_unsupported
+
+            initial begin
+                $error("Unsupported ROUTE_ALGO: %s", ROUTE_ALGO);
+            end
 
             always_comb begin
                 out_port_onehot = '0;
