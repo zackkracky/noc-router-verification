@@ -115,8 +115,8 @@ East increases X; North increases Y. Direct comparisons avoid unsigned-subtracti
 
 ```systemverilog
 /* verilator lint_off UNUSEDSIGNAL */  // XY ignores; reserved for WF (T11)
-input  logic [PORT_W-1:0]                             in_port,
-input  logic [NUM_PORTS-1:0][NUM_VCS-1:0][CNT_W-1:0]  route_credit,
+input  wire logic [PORT_W-1:0]                        in_port,
+input  wire logic [NUM_PORTS-1:0][NUM_VCS-1:0][CNT_W-1:0] route_credit,
 /* verilator lint_on UNUSEDSIGNAL */
 ```
 
