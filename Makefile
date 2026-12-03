@@ -35,7 +35,7 @@ PLUS := +dumpfile=$(WAVE)
 endif
 
 # make check: every tb/tests/*.f, lint once, sim per seed; summary in logs/summary.txt
-TESTS ?= $(sort $(basename $(notdir $(wildcard tb/tests/*.f))))
+TESTS ?= $(filter-out tb_fifo_bad_depth,$(sort $(basename $(notdir $(wildcard tb/tests/*.f)))))
 SEEDS ?= 1
 
 .PHONY: help check-sources lint lint-rtl build sim run waves check neg regress cov formal clean
@@ -97,7 +97,19 @@ neg:
 	  if test $$rc -ne 0 && grep -F '%Fatal' $(LOGDIR)/tb_fifo_link_$$mode.log | grep -Fq "$$expected"; then \
 	    result=PASS; else result=FAIL; fail=1; fi; \
 	  printf '%s %s (exit=%s)\n' "$$mode" "$$result" "$$rc" | tee -a $(LOGDIR)/negative-summary.txt; \
-	done; exit $$fail
+	done; \
+     rc=0; verilator --lint-only -Wall -Wno-UNDRIVEN -Wno-UNUSEDSIGNAL \
+       --top-module tb_fifo_bad_depth -f tb/tests/tb_fifo_bad_depth.f \
+       >$(LOGDIR)/tb_fifo_bad_depth_lint.log 2>&1 || rc=$$?; \
+     if test $$rc -ne 0 && \
+       grep -Fq '%Warning-USERERROR' $(LOGDIR)/tb_fifo_bad_depth_lint.log && \
+       grep -Fq 'input_fifo: DEPTH must be a power of two and at least 2' $(LOGDIR)/tb_fifo_bad_depth_lint.log; then \
+       echo 'fifo_bad_depth PASS (expected lint failure)' | tee -a $(LOGDIR)/negative-summary.txt; \
+     else \
+       echo "fifo_bad_depth FAIL (exit=$$rc)" | tee -a $(LOGDIR)/negative-summary.txt; \
+       fail=1; \
+     fi; \
+     exit $$fail
 
 waves:
 	@f=$$(ls -t $(LOGDIR)/$(TEST)_s$(SEED).fst $(LOGDIR)/$(TEST)_s$(SEED).vcd 2>/dev/null | head -1); \
