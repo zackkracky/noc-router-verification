@@ -214,9 +214,9 @@ module tb_input_port_acceptance;
         #1;
         sa_grant[0] = 1'b0;
 
-        // C5: HEAD dequeued, VC released, credit registered.
+        // C5: HEAD dequeued, VC remains ACTIVE, credit registered.
         if (dut.state[0] !== noc_pkg::ACTIVE)
-            $fatal(1, "C5: expected return to IDLE");
+            $fatal(1, "C5: expected VC0 to remain ACTIVE after HEAD dequeue");
 
         if (in_credit_valid !== 1'b1 ||
             in_credit_vc !== VC_W'(0))
