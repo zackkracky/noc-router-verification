@@ -26,6 +26,12 @@ module input_fifo #(
     localparam int unsigned COUNT_W = $clog2(DEPTH + 1);
     localparam int unsigned PTR_W   = $clog2(DEPTH);
 
+    generate
+        if (DEPTH < 2 || (DEPTH & (DEPTH - 1)) != 0) begin : g_bad_depth
+            $error("input_fifo: DEPTH must be a power of two and at least 2");
+        end
+    endgenerate
+
     logic [WIDTH-1:0] mem [0:DEPTH-1];
 
     logic [PTR_W-1:0] wr_ptr;
