@@ -51,7 +51,8 @@ help:
 	@echo "make sim      TEST=tb_fifo_link XRFLAGS=+define+FLIT_IF_CLOCKING   extra tool flags (VLFLAGS= for verilator)"
 	@echo "make check    SEEDS=\"1 2 3\"                lint + sim every tb/tests/*.f, summary in logs/summary.txt (CI runs this)"
 	@echo "make neg                                  Verilator expected-fail framing and invalid-VC tests"
-	@echo "make regress | cov | formal                Phase 2"
+	@echo "make regress  SEEDS=\"1 2 3\"                every tb/tests/*.f x seed, summary in logs/regress.log"
+	@echo "make cov | formal                          Phase 2"
 	@echo "make clean"
 
 check-sources:
@@ -119,7 +120,7 @@ check:
 	exit $$fail
 
 regress:
-	@echo "not yet: Phase 2"
+	@SIM=$(SIM) bash scripts/regress.sh "$(SEEDS)" "$(TESTS)"
 
 cov:
 	@echo "not yet: Phase 2"
