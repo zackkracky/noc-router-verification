@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # regress.sh SEEDS TESTS: run every test x seed, summary in logs/regress.log
 set -u
-SEEDS="${1:-1}"                       # changed: default seed 1
-TESTS="${2:-}"                        # changed: no crash if missing
-SIM="${SIM:-verilator}"               # new: same default as the Makefile
+SEEDS="${1:-1}"
+TESTS="${2:-}"
+SIM="${SIM:-verilator}"
 if [ -z "$TESTS" ]; then              # refuse an empty test list, like make check
   echo "FAIL: no tests given (expected tb/tests/*.f)"; exit 1
 fi
