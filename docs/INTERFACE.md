@@ -19,7 +19,6 @@ Scope of review: this document against the repository state on `main` at `b2be92
 | 4/7 router wiring | `rtl/back/router_top.sv`; back-half skeleton, front half stubbed | #31 |
 | 8 testbench interface | `tb/env/flit_if.sv`, `flit_driver.sv`, `flit_monitor.sv`, `flit_pkt.sv`; `tb_flit_if`, `tb_fifo_link`, `tb_fifo_empty_read` | #18 |
 
-The front-half blocks `route_unit`, `input_port` and `vc_allocator` are not on this snapshot. The switch allocator, crossbar and output unit are merged with unit tests. `router_top` is a lint-only skeleton with its front half stubbed; full-router behavior and section 7.1 integration remain unverified. The new back-half blocks still require Xcelium qualification.
 
 This document is the only signal-level authority for the project and is self-contained: every decision it relies on is stated here, and no earlier interface draft or pre-repository planning document is needed to read it. Those earlier documents are historical and are not cited in a PR, a property or the paper; where their content survives, it has been restated here. Until `spec-v1` is tagged this is a candidate and the decision table below is what reviewers sign. Once tagged, this document governs behavior and `noc_pkg` implements the agreed constants and types. A disagreement between this document and RTL is a defect to resolve in the same PR, not permission for either to silently override the other.
 
@@ -282,13 +281,6 @@ The granted-VC mux may sit in the front or top-level wiring, but it implements t
 
 VA guarantees at most one owner for each output VC **and at most one output-VC grant per input VC**. Independent output-VC arbiters require tie-breaking to enforce the second rule. Requests may stay high while waiting; a grant moves the requester to ACTIVE so it cannot repeatedly acquire VCs. Store the owner mapping until release. `ovc_free` and grants use pre-edge busy state: release at Ek makes the VC eligible in C(k+1), not for a simultaneous reassignment at Ek. The old tail is already in the output register and retains its own VC sideband.
 
-Current branch implementation: `rtl/front/vc_allocator.sv` instantiates one
-`rr_arbiter` per output VC, filters requests for busy output VCs, and maintains
-one busy/owner mapping. Its directed test is `tb/tests/tb_vc_allocator.sv`
-(filelist: `tb/tests/tb_vc_allocator.f`). The test currently checks reset,
-allocation, busy blocking, release timing, and simultaneous contention. It
-passes locally with Verilator seeds 1, 2 and 3. Round-robin fairness and
-Xcelium qualification remain to be tested; this is not interface sign-off.
 
 
 ### 7.1 Per-VC state and nominal HEAD timing
