@@ -8,7 +8,7 @@ module tb_vc_allocator #(
 
     localparam int VC_W_T = vc_w(NUM_VCS_T);
 
-    logic clk = 0;
+    logic clk;
     logic rst_n;
 
     logic [NUM_PORTS-1:0][NUM_VCS_T-1:0] va_req;
@@ -21,7 +21,10 @@ module tb_vc_allocator #(
 
     int errors = 0;
 
-    always #5 clk <= ~clk;
+    initial begin
+        clk = 0;
+        forever #5 clk = ~clk;
+    end
 
     vc_allocator #(
         .NUM_VCS(NUM_VCS_T)
