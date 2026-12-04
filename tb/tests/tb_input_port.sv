@@ -10,9 +10,9 @@ module tb_input_port;
     localparam int unsigned VC_W         = noc_pkg::vc_w(NUM_VCS);
     localparam int unsigned CNT_W        = noc_pkg::cnt_w(BUFFER_DEPTH);
 
-    localparam logic [1:0] FTYPE_HEAD_TAIL = 2'd3;
-    localparam logic [2:0] ROUTER_X = 3'd3;
-    localparam logic [2:0] ROUTER_Y = 3'd3;
+    localparam logic [noc_pkg::FTYPE_W-1:0] FTYPE_HEAD_TAIL = noc_pkg::HEAD_TAIL;
+    localparam logic [noc_pkg::COORD_W-1:0] ROUTER_X = noc_pkg::COORD_W'(3);
+    localparam logic [noc_pkg::COORD_W-1:0] ROUTER_Y = noc_pkg::COORD_W'(3);
 
     logic clk;
     logic rst_n;
@@ -21,17 +21,17 @@ module tb_input_port;
     logic in_flit_valid;
     logic [VC_W-1:0] in_flit_vc;
 
-    logic [4:0][NUM_VCS-1:0] ocredit_avail;
-    logic [4:0][NUM_VCS-1:0][CNT_W-1:0] ocredit_count;
+    logic [noc_pkg::NUM_PORTS-1:0][NUM_VCS-1:0] ocredit_avail;
+    logic [noc_pkg::NUM_PORTS-1:0][NUM_VCS-1:0][CNT_W-1:0] ocredit_count;
 
     logic [NUM_VCS-1:0] va_req;
-    logic [NUM_VCS-1:0][2:0] va_out_port;
+    logic [NUM_VCS-1:0][noc_pkg::PORT_W-1:0] va_out_port;
     logic [NUM_VCS-1:0] va_grant;
     logic [NUM_VCS-1:0][VC_W-1:0] va_out_vc;
     logic [NUM_VCS-1:0] va_release;
 
     logic [NUM_VCS-1:0] sa_req;
-    logic [NUM_VCS-1:0][2:0] sa_out_port;
+    logic [NUM_VCS-1:0][noc_pkg::PORT_W-1:0] sa_out_port;
     logic [NUM_VCS-1:0][VC_W-1:0] sa_out_vc;
     logic [NUM_VCS-1:0][FLIT_WIDTH-1:0] sa_flit;
     logic [NUM_VCS-1:0] sa_grant;
@@ -43,6 +43,14 @@ module tb_input_port;
     logic unused_tb_outputs;
 
     always #5 clk <= ~clk;
+
+    string dumpfile;
+    initial begin  // waves only when make passes +dumpfile= (WAVES=1)
+        if ($value$plusargs("dumpfile=%s", dumpfile)) begin
+            $dumpfile(dumpfile);
+            $dumpvars(0, tb_input_port);
+        end
+    end
 
     assign unused_tb_outputs = ^{va_req, va_out_port, va_release, sa_req, sa_out_port, sa_out_vc, sa_flit};
 
@@ -114,7 +122,7 @@ module tb_input_port;
         if (va_req[0] !== 1'b1)
             $fatal(1, "Expected VA request on input VC 0");
 
-        if (va_out_port[0] !== 3'd4)
+        if (va_out_port[0] !== noc_pkg::PORT_W'(noc_pkg::L))
             $fatal(1, "Expected LOCAL route, got %0d", va_out_port[0]);
 
         checks = checks + 1;
@@ -141,7 +149,7 @@ module tb_input_port;
         if (sa_req[0] !== 1'b1)
             $fatal(1, "Expected SA request after output credit became available");
 
-        if (sa_out_port[0] !== 3'd4 || sa_out_vc[0] !== VC_W'(1))
+        if (sa_out_port[0] !== noc_pkg::PORT_W'(noc_pkg::L) || sa_out_vc[0] !== VC_W'(1))
             $fatal(1, "Incorrect held output route or VC");
 
         if (sa_flit[0] !== in_flit)
@@ -183,7 +191,7 @@ module tb_input_port;
 
         // Inject HEAD into input VC 0.
         in_flit = '0;
-        in_flit[FLIT_WIDTH-1 -: 2] = 2'd0; // HEAD
+        in_flit[FLIT_WIDTH-1 -: noc_pkg::FTYPE_W] = noc_pkg::HEAD;
         in_flit[FLIT_WIDTH-3 -: 3] = ROUTER_X;
         in_flit[FLIT_WIDTH-6 -: 3] = ROUTER_Y;
 
@@ -207,18 +215,18 @@ module tb_input_port;
         va_grant[0] = 1'b0;
 
         // Queue BODY followed by TAIL.
-        in_flit[FLIT_WIDTH-1 -: 2] = 2'd1; // BODY
+        in_flit[FLIT_WIDTH-1 -: noc_pkg::FTYPE_W] = noc_pkg::BODY;
         in_flit_valid = 1'b1;
 
         @(negedge clk);
-        in_flit[FLIT_WIDTH-1 -: 2] = 2'd2; // TAIL
+        in_flit[FLIT_WIDTH-1 -: noc_pkg::FTYPE_W] = noc_pkg::TAIL;
 
         @(negedge clk);
         in_flit_valid = 1'b0;
 
         // HEAD must be presented first.
         #1;
-        if (sa_req[0] !== 1'b1 || sa_flit[0][FLIT_WIDTH-1 -: 2] !== 2'd0)
+        if (sa_req[0] !== 1'b1 || sa_flit[0][FLIT_WIDTH-1 -: noc_pkg::FTYPE_W] !== noc_pkg::HEAD)
             $fatal(1, "Expected HEAD at switch allocator");
 
         if (va_req[0] !== 1'b0)
@@ -241,7 +249,7 @@ module tb_input_port;
         // BODY must now be at the FIFO head.
         @(negedge clk);
         #1;
-        if (sa_req[0] !== 1'b1 || sa_flit[0][FLIT_WIDTH-1 -: 2] !== 2'd1)
+        if (sa_req[0] !== 1'b1 || sa_flit[0][FLIT_WIDTH-1 -: noc_pkg::FTYPE_W] !== noc_pkg::BODY)
             $fatal(1, "Expected BODY at switch allocator");
 
         if (va_release[0] !== 1'b0)
@@ -264,7 +272,7 @@ module tb_input_port;
         // TAIL must be next and must release the output VC on grant.
         @(negedge clk);
         #1;
-        if (sa_req[0] !== 1'b1 || sa_flit[0][FLIT_WIDTH-1 -: 2] !== 2'd2)
+        if (sa_req[0] !== 1'b1 || sa_flit[0][FLIT_WIDTH-1 -: noc_pkg::FTYPE_W] !== noc_pkg::TAIL)
             $fatal(1, "Expected TAIL at switch allocator");
 
         sa_grant[0] = 1'b1;
