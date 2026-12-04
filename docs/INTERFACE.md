@@ -19,7 +19,6 @@ Scope of review: this document against the repository state on `main` at `b2be92
 | 4/7 router wiring | `rtl/back/router_top.sv`; back-half skeleton, front half stubbed | #31 |
 | 8 testbench interface | `tb/env/flit_if.sv`, `flit_driver.sv`, `flit_monitor.sv`, `flit_pkt.sv`; `tb_flit_if`, `tb_fifo_link`, `tb_fifo_empty_read` | #18 |
 
-The front-half blocks `route_unit`, `input_port` and `vc_allocator` are not on this snapshot. The switch allocator, crossbar and output unit are merged with unit tests. `router_top` is a lint-only skeleton with its front half stubbed; full-router behavior and section 7.1 integration remain unverified. The new back-half blocks still require Xcelium qualification.
 
 This document is the only signal-level authority for the project and is self-contained: every decision it relies on is stated here, and no earlier interface draft or pre-repository planning document is needed to read it. Those earlier documents are historical and are not cited in a PR, a property or the paper; where their content survives, it has been restated here. Until `spec-v1` is tagged this is a candidate and the decision table below is what reviewers sign. Once tagged, this document governs behavior and `noc_pkg` implements the agreed constants and types. A disagreement between this document and RTL is a defect to resolve in the same PR, not permission for either to silently override the other.
 
@@ -115,8 +114,8 @@ East increases X; North increases Y. Direct comparisons avoid unsigned-subtracti
 
 ```systemverilog
 /* verilator lint_off UNUSEDSIGNAL */  // XY ignores; reserved for WF (T11)
-input  logic [PORT_W-1:0]                             in_port,
-input  logic [NUM_PORTS-1:0][NUM_VCS-1:0][CNT_W-1:0]  route_credit,
+input  wire logic [PORT_W-1:0]                        in_port,
+input  wire logic [NUM_PORTS-1:0][NUM_VCS-1:0][CNT_W-1:0] route_credit,
 /* verilator lint_on UNUSEDSIGNAL */
 ```
 

@@ -35,7 +35,7 @@ PLUS := +dumpfile=$(WAVE)
 endif
 
 # make check: every tb/tests/*.f, lint once, sim per seed; summary in logs/summary.txt
-TESTS ?= $(sort $(basename $(notdir $(wildcard tb/tests/*.f))))
+TESTS ?= $(filter-out tb_fifo_bad_depth,$(sort $(basename $(notdir $(wildcard tb/tests/*.f)))))
 SEEDS ?= 1
 
 .PHONY: help check-sources lint lint-rtl build sim run waves check neg regress cov formal clean
@@ -51,7 +51,8 @@ help:
 	@echo "make sim      TEST=tb_fifo_link XRFLAGS=+define+FLIT_IF_CLOCKING   extra tool flags (VLFLAGS= for verilator)"
 	@echo "make check    SEEDS=\"1 2 3\"                lint + sim every tb/tests/*.f, summary in logs/summary.txt (CI runs this)"
 	@echo "make neg                                  Verilator expected-fail framing and invalid-VC tests"
-	@echo "make regress | cov | formal                Phase 2"
+	@echo "make regress  SEEDS=\"1 2 3\"                every tb/tests/*.f x seed, summary in logs/regress.log"
+	@echo "make cov | formal                          Phase 2"
 	@echo "make clean"
 
 check-sources:
@@ -87,6 +88,7 @@ run: sim
 # Keep a separate summary so positive and expected-fail results cannot mask each other.
 neg:
 	@$(MAKE) --no-print-directory build TEST=tb_fifo_link SIM=verilator
+	@$(MAKE) --no-print-directory build TEST=tb_scoreboard SIM=verilator
 	@ulimit -c 0; mkdir -p $(LOGDIR); : > $(LOGDIR)/negative-summary.txt; fail=0; \
 	for mode in bad_framing bad_vc; do \
 	  case $$mode in \
@@ -97,7 +99,33 @@ neg:
 	  if test $$rc -ne 0 && grep -F '%Fatal' $(LOGDIR)/tb_fifo_link_$$mode.log | grep -Fq "$$expected"; then \
 	    result=PASS; else result=FAIL; fail=1; fi; \
 	  printf '%s %s (exit=%s)\n' "$$mode" "$$result" "$$rc" | tee -a $(LOGDIR)/negative-summary.txt; \
-	done; exit $$fail
+	done; \
+	for mode in neg_wrong_port neg_bad_payload neg_dropped_tail neg_extra_flit neg_reused_pkt_id neg_malformed_pkt; do \
+	  case $$mode in \
+	    neg_wrong_port)    expected='expected port=' ;; \
+	    neg_bad_payload)   expected='expected=.*got=' ;; \
+	    neg_dropped_tail)  expected='V08 no_flit_lost undelivered' ;; \
+	    neg_extra_flit)    expected='flit\[2\] expected=' ;; \
+	    neg_reused_pkt_id) expected='duplicate outstanding pkt_id' ;; \
+	    neg_malformed_pkt) expected='malformed sent packet' ;; \
+	  esac; \
+	  rc=0; obj_tb_scoreboard/sim +$$mode >$(LOGDIR)/tb_scoreboard_$$mode.log 2>&1 || rc=$$?; \
+	  if test $$rc -ne 0 && grep -Eq "$$expected" $(LOGDIR)/tb_scoreboard_$$mode.log; then \
+	    result=PASS; else result=FAIL; fail=1; fi; \
+	  printf '%s %s (exit=%s)\n' "$$mode" "$$result" "$$rc" | tee -a $(LOGDIR)/negative-summary.txt; \
+	done; \
+     rc=0; verilator --lint-only -Wall -Wno-UNDRIVEN -Wno-UNUSEDSIGNAL \
+       --top-module tb_fifo_bad_depth -f tb/tests/tb_fifo_bad_depth.f \
+       >$(LOGDIR)/tb_fifo_bad_depth_lint.log 2>&1 || rc=$$?; \
+     if test $$rc -ne 0 && \
+       grep -Fq '%Warning-USERERROR' $(LOGDIR)/tb_fifo_bad_depth_lint.log && \
+       grep -Fq 'input_fifo: DEPTH must be a power of two and at least 2' $(LOGDIR)/tb_fifo_bad_depth_lint.log; then \
+       echo 'fifo_bad_depth PASS (expected lint failure)' | tee -a $(LOGDIR)/negative-summary.txt; \
+     else \
+       echo "fifo_bad_depth FAIL (exit=$$rc)" | tee -a $(LOGDIR)/negative-summary.txt; \
+       fail=1; \
+     fi; \
+     exit $$fail
 
 waves:
 	@f=$$(ls -t $(LOGDIR)/$(TEST)_s$(SEED).fst $(LOGDIR)/$(TEST)_s$(SEED).vcd 2>/dev/null | head -1); \
@@ -119,7 +147,7 @@ check:
 	exit $$fail
 
 regress:
-	@echo "not yet: Phase 2"
+	@SIM=$(SIM) bash scripts/regress.sh "$(SEEDS)" "$(TESTS)"
 
 cov:
 	@echo "not yet: Phase 2"
