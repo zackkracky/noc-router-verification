@@ -1,0 +1,14 @@
+rtl/pkg/noc_pkg.sv
+rtl/back/rr_arbiter.sv
+rtl/front/input_fifo.sv
+rtl/front/route_unit.sv
+rtl/front/input_port.sv
+rtl/front/vc_allocator.sv
+rtl/back/switch_allocator.sv
+rtl/back/crossbar.sv
+rtl/back/output_unit.sv
+rtl/back/router_top.sv
+tb/sva/fifo_sva.sv
+tb/sva/bind_all.sv
+tb/env/scoreboard.sv
+tb/tests/tb_router_top.sv

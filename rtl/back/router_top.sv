@@ -1,4 +1,4 @@
-//router_top: 5-port wormhole router, flat INTERFACE.md s4 ports; back half wired (granted-VC mux, SA, crossbar, 5 output units), input_port x5 stubbed; lint-only skeleton
+//router_top: 5-port wormhole router, flat INTERFACE.md s4 ports; input_port x5 + vc_allocator (front), granted-VC mux, SA, crossbar, output_unit x5 (back)
 `default_nettype none
 module router_top
   import noc_pkg::*;
@@ -41,21 +41,59 @@ module router_top
   logic [NUM_PORTS-1:0][FLIT_WIDTH-1:0]              issue_flit;   //[o]
   logic [NUM_PORTS-1:0][VC_W-1:0]                    issue_vc;     //[o]
 
-  //front half stub: input_port x5 (route_unit, per-VC FIFOs, FSM, credit return) pending.
-  //drives every input_port output to zero so the back half elaborates; no test covers this region
-  always_comb begin
-    sa_req          = '0;
-    sa_out_port     = '0;
-    sa_out_vc       = '0;
-    sa_flit         = '0;
-    in_credit_valid = '0;
-    in_credit_vc    = '0;
+  logic [NUM_PORTS-1:0][NUM_VCS-1:0]                 va_req;       //[p][v]
+  logic [NUM_PORTS-1:0][NUM_VCS-1:0][PORT_W-1:0]     va_out_port;  //[p][v] stored route
+  logic [NUM_PORTS-1:0][NUM_VCS-1:0]                 va_grant;     //[p][v]
+  logic [NUM_PORTS-1:0][NUM_VCS-1:0][VC_W-1:0]       va_out_vc;    //[p][v] granted downstream VC
+  logic [NUM_PORTS-1:0][NUM_VCS-1:0]                 va_release;   //[p][v] final grant dequeues TAIL/HEAD_TAIL
+  /* verilator lint_off UNUSEDSIGNAL */
+  logic [NUM_PORTS-1:0][NUM_VCS-1:0]                 ovc_free;     //[o][v] waveform debug only (s7)
+  /* verilator lint_on UNUSEDSIGNAL */
+
+  for (genvar p = 0; p < NUM_PORTS; p++) begin : g_in
+    input_port #(
+      .FLIT_WIDTH   (FLIT_WIDTH),
+      .NUM_VCS      (NUM_VCS),
+      .BUFFER_DEPTH (BUFFER_DEPTH),
+      .X_COORD      (X_COORD),
+      .Y_COORD      (Y_COORD),
+      .ROUTE_ALGO   (ROUTE_ALGO),
+      .IN_PORT      (p)                                    //physical ingress = port_e index
+    ) u_input_port (
+      .clk             (clk),
+      .rst_n           (rst_n),
+      .in_flit         (in_flit[p]),
+      .in_flit_valid   (in_flit_valid[p]),
+      .in_flit_vc      (in_flit_vc[p]),
+      .ocredit_avail   (ocredit_avail),                     //all outputs: SA eligibility needs the held (o,v)
+      .ocredit_count   (ocredit_count),                     //route_unit.route_credit, ignored by XY
+      .va_req          (va_req[p]),
+      .va_out_port     (va_out_port[p]),
+      .va_grant        (va_grant[p]),
+      .va_out_vc       (va_out_vc[p]),
+      .va_release      (va_release[p]),
+      .sa_req          (sa_req[p]),
+      .sa_out_port     (sa_out_port[p]),
+      .sa_out_vc       (sa_out_vc[p]),
+      .sa_flit         (sa_flit[p]),
+      .sa_grant        (sa_grant[p]),
+      .in_credit_valid (in_credit_valid[p]),
+      .in_credit_vc    (in_credit_vc[p])
+    );
   end
 
-  //everything input_port will consume, plus the route_unit parameters; drop with the stub
-  logic unused_front;
-  assign unused_front = ^{in_flit, in_flit_valid, in_flit_vc, sa_grant, ocredit_avail, ocredit_count,
-                          COORD_W'(X_COORD), COORD_W'(Y_COORD), (ROUTE_ALGO == "XY")};
+  vc_allocator #(
+    .NUM_VCS (NUM_VCS)
+  ) u_vc_allocator (
+    .clk         (clk),
+    .rst_n       (rst_n),
+    .va_req      (va_req),
+    .va_out_port (va_out_port),
+    .va_release  (va_release),
+    .va_grant    (va_grant),
+    .va_out_vc   (va_out_vc),
+    .ovc_free    (ovc_free)
+  );
 
   //granted-VC mux (s7): the final grant picks one VC per input, sa_grant[p] is onehot0 (R07)
   always_comb begin

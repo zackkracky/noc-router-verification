@@ -16,7 +16,7 @@ Scope of review: this document against the repository state on `main` at `b2be92
 | 7 switch allocation | `rtl/back/switch_allocator.sv`, `tb/tests/tb_switch_allocator.sv` | #20 |
 | 7 crossbar | `rtl/back/crossbar.sv`, `tb/tests/tb_crossbar.sv` | #29 |
 | 5 output register and credits | `rtl/back/output_unit.sv`, `tb/tests/tb_output_unit.sv` | #30 |
-| 4/7 router wiring | `rtl/back/router_top.sv`; back-half skeleton, front half stubbed | #31 |
+| 4/7 router wiring | `rtl/back/router_top.sv`; front and back halves wired, `tb_router_top` | #31, this PR |
 | 8 testbench interface | `tb/env/flit_if.sv`, `flit_driver.sv`, `flit_monitor.sv`, `flit_pkt.sv`; `tb_flit_if`, `tb_fifo_link`, `tb_fifo_empty_read` | #18 |
 
 
