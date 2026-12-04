@@ -12,8 +12,6 @@ module tb_input_port_acceptance;
 
     localparam logic [1:0] HEAD     = 2'd0;
     localparam logic [1:0] BODY     = 2'd1;
-    localparam logic [1:0] TAIL     = 2'd2;
-    localparam logic [1:0] HEAD_TAIL = 2'd3;
 
     logic clk, rst_n;
     logic [FLIT_WIDTH-1:0] in_flit;
@@ -234,54 +232,42 @@ module tb_input_port_acceptance;
 
         $display("HEAD timing: C0-C5 checks passed");
 
-        // =====================================================
-        // TEST 2: FIFO full must reject a fifth flit
-        // =====================================================
-
+        //TEST 2: fill one VC to BUFFER_DEPTH with a well-formed open packet (H,B,B,B); full, HEAD retained, no overflow write (P01 owns that)
         reset_dut();
 
-        // First flit is HEAD_TAIL, followed by three BODY flits.
-        // No VA grant is provided, so no FIFO dequeue can occur.
-        inject(VC_W'(1), make_flit(HEAD_TAIL, 3'd3, 3'd3, 8'hB1));
-        inject(VC_W'(1), make_flit(BODY,      3'd0, 3'd0, 8'hB2));
-        inject(VC_W'(1), make_flit(BODY,      3'd0, 3'd0, 8'hB3));
-        inject(VC_W'(1), make_flit(BODY,      3'd0, 3'd0, 8'hB4));
+        inject(VC_W'(1), make_flit(HEAD, 3'd3, 3'd3, 8'hB1));
+        inject(VC_W'(1), make_flit(BODY, 3'd0, 3'd0, 8'hB2));
+        inject(VC_W'(1), make_flit(BODY, 3'd0, 3'd0, 8'hB3));
+        inject(VC_W'(1), make_flit(BODY, 3'd0, 3'd0, 8'hB4));
 
         #1;
-        if (dut.fifo_count[1] !== CNT_W'(4))
-            $fatal(1, "FIFO full test: expected count 4, got %0d",
-                   dut.fifo_count[1]);
-
-        if (dut.fifo_full[1] !== 1'b1)
-            $fatal(1, "FIFO full test: full flag not asserted");
-
-        if (dut.fifo_rd_data[1] !==
-            make_flit(HEAD_TAIL, 3'd3, 3'd3, 8'hB1))
-            $fatal(1, "FIFO full test: original HEAD was not at FIFO head");
-
+        if (dut.fifo_count[1] !== CNT_W'(BUFFER_DEPTH) || dut.fifo_full[1] !== 1'b1)
+            $fatal(1, "FIFO fill: expected count %0d and full, got %0d/%b",
+                   BUFFER_DEPTH, dut.fifo_count[1], dut.fifo_full[1]);
+        if (dut.fifo_rd_data[1] !== make_flit(HEAD, 3'd3, 3'd3, 8'hB1))
+            $fatal(1, "FIFO fill: HEAD not at FIFO head");
+        if (dut.fifo_count[0] !== CNT_W'(0))
+            $fatal(1, "FIFO fill: VC0 FIFO written by a VC1 flit");
         checks++;
 
-        // Attempt fifth write while full.
-        inject(VC_W'(1), make_flit(TAIL, 3'd0, 3'd0, 8'hB5));
-
-        #1;
-        if (dut.fifo_count[1] !== CNT_W'(4))
-            $fatal(1, "FIFO overflow: count changed after fifth write");
-
-        if (dut.fifo_full[1] !== 1'b1)
-            $fatal(1, "FIFO overflow: full flag unexpectedly cleared");
-
-        if (dut.fifo_rd_data[1] !==
-            make_flit(HEAD_TAIL, 3'd3, 3'd3, 8'hB1))
-            $fatal(1, "FIFO overflow: original HEAD was overwritten");
-
+        repeat (3) @(negedge clk);                                             //a full FIFO still routes and requests VA
+        if (va_req[1] !== 1'b1 || va_out_port[1] !== 3'd4 || dut.fifo_count[1] !== CNT_W'(BUFFER_DEPTH))
+            $fatal(1, "FIFO full: VC1 must reach WAIT_VC with LOCAL route and no flit lost");
         checks++;
 
-        $display("FIFO full: fifth write rejected; count and HEAD preserved");
+        $display("FIFO full: well-formed fill to depth, HEAD retained, VC isolation, still routes");
 
         $display("Checked %0d acceptance scenarios", checks);
         $display("TEST PASSED");
         $finish;
+    end
+
+    string dumpfile;
+    initial begin                                                              //waves only with +dumpfile= (WAVES=1)
+        if ($value$plusargs("dumpfile=%s", dumpfile)) begin
+            $dumpfile(dumpfile);
+            $dumpvars(0, tb_input_port_acceptance);
+        end
     end
 
     initial begin
