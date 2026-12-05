@@ -2,9 +2,9 @@
 
 ![CI](https://github.com/zackkracky/noc-router-verification/actions/workflows/ci.yml/badge.svg)
 
-Parameterized 5-port wormhole NoC router (virtual channels, XY routing, round-robin switch allocation, credit-based flow control) and a SystemVerilog verification environment being built around it. Planned: constrained-random traffic with a reference-model scoreboard, a 52-property SVA library, functional coverage, and JasperGold proofs of the safety properties. The verification methodology is the contribution; the router is the vehicle. The planned paper will compare which bug classes constrained-random simulation, SVA in simulation and formal each catch, using 37 mutants in 7 classes.
+Parameterized 5-port wormhole NoC router (virtual channels, XY routing, round-robin switch allocation, credit-based flow control) and a SystemVerilog verification environment being built around it. Planned: constrained-random traffic with a reference-model scoreboard, an SVA library planned property by property in `tb/sva/PLAN.md`, functional coverage, and JasperGold proofs of the safety properties. The verification methodology is the contribution; the router is the vehicle. The planned paper will compare which bug classes constrained-random simulation, SVA in simulation and formal each catch, using 37 mutants in 7 classes.
 
-On `main` today (Phase 1b): all nine modules and `noc_pkg` are on `main` with CI green, and `router_top` is integrated end to end: `tb_router_top` sends one packet on each of the 20 port pairs (HEAD latency 5 cycles, INTERFACE.md s7.1) and then 60 packets from five contending inputs through the scoreboard. Every test under `tb/tests/` runs under `make check` (lint plus seeds) on every PR and push, with two negative tests under `make neg`. FIFO properties P01-P06 are bound and passing in CI; the finalised 52-property plan (v2) is in `tb/sva/PLAN.md`, 6 of 52 written. One JasperGold-found tool-portability finding (TP-001) and one property-caught pre-merge defect (PM-001) are in `docs/BUG_LOG.md`; no defect in merged RTL has been counted yet. Eight tests were qualified on Xcelium on 28 Oct 2026 (lint + seeds 1-5 green); `tb_crossbar` and `tb_output_unit` have not been run there yet. The scoreboard, coverage model and formal proofs are Phase 2 (Jan-Feb 2027): `formal/fifo.tcl` is the JasperGold entry point; no property has been formally proven yet, and `tb/cov/` does not exist.
+On `main` today (Phase 1b): all nine modules and `noc_pkg` are on `main` with CI green, and `router_top` is integrated end to end: `tb_router_top` sends one packet on each of the 20 port pairs (HEAD latency 5 cycles, INTERFACE.md s7.1) and then 60 packets from five contending inputs through the scoreboard. Every test under `tb/tests/` runs under `make check` (lint plus seeds) on every PR and push, with two negative tests under `make neg`. FIFO properties P01-P06 are bound and passing in CI; the property plan is `tb/sva/PLAN.md`; 6 properties are written. Its v2 text on `main` is being replaced by v3, the freeze candidate, in a separate PR. One JasperGold-found tool-portability finding (TP-001) and one property-caught pre-merge defect (PM-001) are in `docs/BUG_LOG.md`; no defect in merged RTL has been counted yet. Eight tests were qualified on Xcelium on 28 Oct 2026 (lint + seeds 1-5 green); `tb_crossbar` and `tb_output_unit` have not been run there yet. The scoreboard, coverage model and formal proofs are Phase 2 (Jan-Feb 2027): `formal/fifo.tcl` is the JasperGold entry point; no property has been formally proven yet, and `tb/cov/` does not exist.
 
 Guide: Prof. P. Anuradha, CBIT.
 
@@ -69,7 +69,8 @@ Every test prints `TEST PASSED`; `make sim` fails if the marker is missing. CI (
 | `waves` | `TEST= SEED=` | open the newest `.fst`/`.vcd` for that test and seed, with `tb/tests/waves/<TEST>.gtkw` if present |
 | `check` | `SEEDS="1 2 3 4 5" TESTS= SIM=` | lint once and sim per seed for every `tb/tests/*.f` (or `TESTS=`); one line per result in `logs/summary.txt`; non-zero exit on any FAIL. CI runs exactly this |
 | `neg` | `WAVES=0/1` | Verilator expected-failure tests for malformed framing and invalid VC; requires nonzero exit and the expected fatal message; CI runs this after `check` |
-| `regress`, `cov`, `formal` | — | Phase 2 stubs |
+| `regress` | `SEEDS= TESTS= SIM=` | seeded regression via `scripts/regress.sh`, prints a reproduce line per failure (#47) |
+| `cov`, `formal` | — | Phase 2 stubs |
 | `clean` | — | removes `obj_*`, `xcelium_*`, `logs/` |
 
 Filelist resolution: `tb/tests/<TEST>.f` if it exists, else `filelist.f`; `FILELIST=` overrides. Each new test ships its own `.f` (package, interfaces, RTL, then the test). Do not edit `filelist.f` for a single test. `SIM=xcelium` uses `xrun -svseed $(SEED)` and VCD dumps.
@@ -81,10 +82,10 @@ Filelist resolution: `tb/tests/<TEST>.f` if it exists, else `filelist.f`; `FILEL
 | `rtl/pkg/` | `noc_pkg.sv`: constants, enums, 30-bit `hdr_t`, `vc_w()` / `cnt_w()` helpers | Revanth |
 | `rtl/front/` | input side: FIFOs, routing, input port, VC allocator | Arnav |
 | `rtl/back/` | output side: arbiter, switch allocator, crossbar, output units, `router_top` | Revanth |
-| `tb/env/` | `flit_if`, `flit_pkt`, driver and monitor (#18); scoreboard, generator and env are planned | Aashish |
+| `tb/env/` | `flit_if`, `flit_pkt`, driver and monitor (#18); `scoreboard` with XY reference model (#40); generator and class env are planned | Aashish |
 | `tb/tests/` | one `tb_<name>.sv` plus `tb_<name>.f` per test; `waves/` holds a `.gtkw` per test | Aashish |
-| `tb/sva/` | `PLAN.md` (52 properties), one `<block>_sva.sv` per block, `bind_all.sv` (only place SVA attaches) | Sachin |
-| `scripts/` | planned: `regress.sh`, `cov_merge.py`, `mutate.py` (Phase 2) | Arnav |
+| `tb/sva/` | `PLAN.md` (property plan), one `<block>_sva.sv` per block, `bind_all.sv` (only place SVA attaches) | Sachin |
+| `scripts/` | `regress.sh` (#47); planned: `cov_merge.py`, `mutate.py` (Phase 2) | Arnav |
 | `docs/` | `INTERFACE.md`, `STATE.md`, `SYNC.md`, `BUG_LOG.md`, `wavedrom/` timing diagrams, `figures/` | Aashish |
 | `docs/wavedrom/` | `head_pipeline.json`, `credit_stall.json` and rendered PNGs; the timing reference for INTERFACE.md s5 | Aashish |
 | `LICENSE` | Apache License 2.0, verbatim; changing it needs all four owners | all |
@@ -120,7 +121,7 @@ One line per module. Updated in the same PR that lands or changes the module (in
 | `noc_pkg` | `rtl/pkg/noc_pkg.sv` | Arnav | constants, enums, `hdr_t`, width helpers | unit-tested (`tb_noc_pkg`, PR #14) |
 | `input_fifo` | `rtl/front/input_fifo.sv` | Revanth | synchronous FWFT FIFO per VC, `count`, combinational `credit_out` on dequeue | unit-tested (`tb_fifo`, PR #13); PM-001 fixed before merge |
 | `route_unit` | `rtl/front/route_unit.sv` | Revanth | combinational XY route compute, `out_port_onehot[4:0]`; `route_credit` input reserved for WF | unit-tested (`tb_route`, #36): 64 positions x 64 destinations |
-| `input_port` | `rtl/front/input_port.sv` | Revanth | `NUM_VCS` FIFOs, per-VC state machine, registered credit return, SA request | planned |
+| `input_port` | `rtl/front/input_port.sv` | Revanth | `NUM_VCS` FIFOs, per-VC state machine, registered credit return, SA request | unit-tested (`tb_input_port`, `_1vc`, `_3vc`, `_4vc`, `_acceptance`, `_backpressure`, `_multivc`; #41-#46) |
 | `vc_allocator` | `rtl/front/vc_allocator.sv` | Revanth | output VC allocation, round-robin per output VC, single busy/owner table | unit-tested (`tb_vc_allocator`, #39) |
 | `rr_arbiter` | `rtl/back/rr_arbiter.sv` | Arnav | masked-priority round-robin arbiter, one-hot grant; one module for SA stage 1, SA stage 2 and VA (INTERFACE.md s7.2) | unit-tested (`tb_rr_arbiter`, #16) |
 | `switch_allocator` | `rtl/back/switch_allocator.sv` | Arnav | separable input-first SA, re-arbitrated every cycle; two `rr_arbiter` stages | unit-tested (`tb_switch_allocator`, #20); 7/7 mutants killed |
@@ -130,7 +131,7 @@ One line per module. Updated in the same PR that lands or changes the module (in
 
 Status values: planned, skeleton, unit-tested, integrated. "unit-tested" means lint clean and passing on `main`.
 
-SVA on `main`: `tb/sva/fifo_sva.sv` P01-P06 bound to `input_fifo` by `bind_all.sv`, run in `tb_fifo` and `tb_fifo_link` by `make check` and CI (#17, #18). The property plan is finalised: `tb/sva/PLAN.md` v2, 52 properties (P01-P06 + V07-V15, S01-S08, R01-R14, A01-A15), 40 passing with a registered mutant kill each is the Phase 2 exit floor. Link environment on `main` (#18): `flit_if`, `flit_pkt`, `flit_driver`, `flit_monitor`; tests `tb_flit_if`, `tb_fifo_link`, `tb_fifo_empty_read`.
+SVA on `main`: `tb/sva/fifo_sva.sv` P01-P06 bound to `input_fifo` by `bind_all.sv`, run in `tb_fifo` and `tb_fifo_link` by `make check` and CI (#17, #18). The property plan is `tb/sva/PLAN.md`: v2 on `main`, to be replaced by v3 (freeze candidate) in its own PR. The Phase 2 exit floor is a named set of 40 properties passing, each with a registered mutant kill and a reachable antecedent cover. Link environment on `main` (#18): `flit_if`, `flit_pkt`, `flit_driver`, `flit_monitor`; tests `tb_flit_if`, `tb_fifo_link`, `tb_fifo_empty_read`.
 
 ## Phase 1a link environment
 
@@ -303,7 +304,7 @@ If a rule here disagrees with `docs/STATE.md`, this section wins for process and
 | `docs/SYNC.md` | append-only weekly sync: done / planned / blocked / decisions per person | each member |
 | `docs/BUG_LOG.md` | index and metrics: one row per defect, severity/priority/class, status, found-by counts, discovery curve | fix PR author |
 | `docs/bugs/` | one record per defect from `TEMPLATE.md`: symptom, repro, root cause, fix, escape analysis, collateral sweep, closure sign-off | fix PR author |
-| `tb/sva/PLAN.md` | 52 named properties (`P01`-`P06` FIFO, then owner-prefixed `V`, `S`, `R`, `A`); group, owner, status; starvation bound N=48 | Aashish |
+| `tb/sva/PLAN.md` | named properties (`P01`-`P06` FIFO, then owner-prefixed `V`, `S`, `R`, `A`); group, owner, status, per-property bounds | Aashish |
 | `docs/wavedrom/` | head-flit pipeline and credit-stall timing, JSON and PNG | Sachin |
 
 ## Tools
