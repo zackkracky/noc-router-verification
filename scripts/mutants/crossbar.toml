@@ -1,0 +1,35 @@
+# M-004 crossbar mutants, copied verbatim from docs/RESULTS.md R2
+row   = "M-004"
+block = "crossbar"
+file  = "rtl/back/crossbar.sv"
+test  = "tb_crossbar"
+
+[[mutant]]
+id     = "XB-M1"
+class  = "wrong source index"
+before = '''issue_flit[o] |= xb_flit[p] &'''
+after  = '''issue_flit[o] |= xb_flit[o] &'''
+
+[[mutant]]
+id     = "XB-M2"
+class  = "transposed select"
+before = '''xb_flit[p] & {FLIT_WIDTH{xbar_sel[o][p]}}'''
+after  = '''xb_flit[p] & {FLIT_WIDTH{xbar_sel[p][o]}}'''
+
+[[mutant]]
+id     = "XB-M3"
+class  = "VC path dropped"
+before = '''issue_vc[o]   |= xb_vc[p]   & {VC_W{xbar_sel[o][p]}};'''
+after  = '''issue_vc[o]   |= '0;'''
+
+[[mutant]]
+id     = "XB-M4"
+class  = "VC wrong index"
+before = '''issue_vc[o]   |= xb_vc[p]   &'''
+after  = '''issue_vc[o]   |= xb_vc[o]   &'''
+
+[[mutant]]
+id     = "XB-M5"
+class  = "stale output"
+before = '''issue_flit[o] = '0;'''
+after  = '''issue_flit[o] = xb_flit[0];'''

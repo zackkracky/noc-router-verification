@@ -38,7 +38,7 @@ endif
 TESTS ?= $(filter-out tb_fifo_bad_depth,$(sort $(basename $(notdir $(wildcard tb/tests/*.f)))))
 SEEDS ?= 1
 
-.PHONY: help check-sources lint lint-rtl build sim run waves check neg regress cov formal clean
+.PHONY: help check-sources lint lint-rtl build sim run waves check neg regress mutate cov formal clean
 
 help:
 	@echo "make lint     TEST=tb_noc_pkg                Verilator -Wall, warnings fatal"
@@ -52,6 +52,7 @@ help:
 	@echo "make check    SEEDS=\"1 2 3\"                lint + sim every tb/tests/*.f, summary in logs/summary.txt (CI runs this)"
 	@echo "make neg                                  Verilator expected-fail framing and invalid-VC tests"
 	@echo "make regress  SEEDS=\"1 2 3\"                every tb/tests/*.f x seed, summary in logs/regress.log"
+	@echo "make mutate   SEEDS=\"1 2 3\" JOBS=4          scripts/mutants/*.toml, report in logs/mutate/summary.md"
 	@echo "make cov | formal                          Phase 2"
 	@echo "make clean"
 
@@ -148,6 +149,11 @@ check:
 
 regress:
 	@SIM=$(SIM) bash scripts/regress.sh "$(SEEDS)" "$(TESTS)"
+
+# mutation run: every registered mutant alone on a private copy, gate = make sim's TEST PASSED
+JOBS ?= 2
+mutate:
+	python3 scripts/mutate.py --seeds $(SEEDS) -j $(JOBS) $(MUTFLAGS)
 
 cov:
 	@echo "not yet: Phase 2"

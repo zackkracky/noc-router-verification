@@ -1,0 +1,45 @@
+# M-001 re-injection: the six classes named in docs/SYNC.md (PR #16), re-derived as exact
+# source changes because the originals were never recorded. Not proven identical to the
+# 21 Oct mutants; the row stays provisional until a reviewer accepts these as its record.
+row   = "M-001"
+block = "rr_arbiter"
+file  = "rtl/back/rr_arbiter.sv"
+test  = "tb_rr_arbiter"
+
+[[mutant]]
+id     = "RR-M1"
+class  = "no +1 (winner keeps priority)"
+before = '''? '0 : grant_idx + IDX_W'(1);'''
+after  = '''? '0 : grant_idx;'''
+
+[[mutant]]
+id     = "RR-M2"
+class  = "ignore en"
+before = '''else if (en && grant_vld)'''
+after  = '''else if (grant_vld)'''
+
+[[mutant]]
+id     = "RR-M3"
+class  = "stuck pointer"
+before = '''ptr_q <= (grant_idx == IDX_W'(N-1)) ? '0 : grant_idx + IDX_W'(1);'''
+after  = '''ptr_q <= ptr_q;'''
+
+[[mutant]]
+id     = "RR-M4"
+class  = "mask off by one"
+before = '''{N{1'b1}} << ptr_q;'''
+after  = '''{N{1'b1}} << (ptr_q + IDX_W'(1));'''
+
+[[mutant]]
+id     = "RR-M5"
+class  = "no reset"
+before = '''ptr_q <= '0;'''
+after  = '''ptr_q <= ptr_q;'''
+
+[[mutant]]
+id         = "RR-M6"
+class      = "no wrap"
+before     = '''(grant_idx == IDX_W'(N-1)) ? '0 : grant_idx + IDX_W'(1)'''
+after      = '''grant_idx + IDX_W'(1)'''
+equivalent = true
+note       = "equivalent at the ports: ptr=N gives mask=0, same wrap path as ptr=0; only R03 (ptr_q < N) kills it"

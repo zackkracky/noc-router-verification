@@ -1,0 +1,47 @@
+# M-005 output_unit mutants, copied verbatim from docs/RESULTS.md R2
+row   = "M-005"
+block = "output_unit"
+file  = "rtl/back/output_unit.sv"
+test  = "tb_output_unit"
+
+[[mutant]]
+id     = "OU-M1"
+class  = "off-by-one init"
+before = '''ocredit_count[v] <= CNT_W'(BUFFER_DEPTH);'''
+after  = '''ocredit_count[v] <= CNT_W'(BUFFER_DEPTH-1);'''
+
+[[mutant]]
+id     = "OU-M2"
+class  = "missing hold"
+before = '''default: ocredit_count[v] <= ocredit_count[v];'''
+after  = '''default: ocredit_count[v] <= ({ret[v], send[v]} == 2'b11) ? ocredit_count[v] - CNT_W'(1) : ocredit_count[v];'''
+
+[[mutant]]
+id     = "OU-M3"
+class  = "off-by-one threshold"
+before = '''ocredit_avail[v] = (ocredit_count[v] != '0);'''
+after  = '''ocredit_avail[v] = (ocredit_count[v] > CNT_W'(1));'''
+
+[[mutant]]
+id     = "OU-M4"
+class  = "missing reset"
+before = '''out_flit_valid <= 1'b0;'''
+after  = '''out_flit_valid <= 1'b1;'''
+
+[[mutant]]
+id     = "OU-M5"
+class  = "dropped qualifier"
+before = '''ret[v]           = out_credit_valid && (out_credit_vc == VC_W'(v));'''
+after  = '''ret[v]           = out_credit_valid;'''
+
+[[mutant]]
+id     = "OU-M6"
+class  = "register repeats flit"
+before = '''out_flit_valid <= issue;'''
+after  = '''out_flit_valid <= issue | out_flit_valid;'''
+
+[[mutant]]
+id     = "OU-M7"
+class  = "debits every VC"
+before = '''send[v]          = issue            && (issue_vc      == VC_W'(v));'''
+after  = '''send[v]          = issue;'''
