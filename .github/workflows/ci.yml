@@ -33,6 +33,13 @@ jobs:
             exit 1
           fi
 
+      - name: Makefile parses on GNU make 4.2.1 (TP-003)
+        run: |
+          curl -sSfLO http://archive.ubuntu.com/ubuntu/pool/main/m/make-dfsg/make_4.2.1-1.2_amd64.deb
+          dpkg-deb -x make_4.2.1-1.2_amd64.deb /tmp/make42
+          /tmp/make42/usr/bin/make --version | head -1
+          for f in tb/tests/*.f; do /tmp/make42/usr/bin/make --no-print-directory check-sources TEST="$(basename "$f" .f)" || exit 1; done
+
       - name: Lint and sim every test (make check)
         run: make check SEEDS="1 2 3 4 5"
 

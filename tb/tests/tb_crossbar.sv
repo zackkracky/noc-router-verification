@@ -82,15 +82,15 @@ module xb_chk
       int perm [NUM_PORTS];
       foreach (perm[i]) perm[i] = i;
       for (int i = NUM_PORTS-1; i > 0; i--) begin//fisher-yates
-        logic [PORT_W-1:0] j = PORT_W'($urandom_range(i, 0));//sized to the index, no unused bits
-        int t = perm[i]; perm[i] = perm[j]; perm[j] = t;
+        automatic logic [PORT_W-1:0] j = PORT_W'($urandom_range(i, 0));//sized to the index, no unused bits
+        automatic int t = perm[i]; perm[i] = perm[j]; perm[j] = t;
       end
       rand_data(); drive_map(perm); #1; expect_map(perm, "perm");
     end
 
     //4. random partial matchings on distinct inputs
     repeat (NRND) begin
-      logic [NUM_PORTS-1:0] used = '0;
+      automatic logic [NUM_PORTS-1:0] used = '0;
       foreach (src[o]) begin
         src[o] = -1;
         if ($urandom_range(1, 0) == 1)
