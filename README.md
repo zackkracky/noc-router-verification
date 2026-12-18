@@ -76,7 +76,7 @@ Filelist: `tb/tests/<TEST>.f` if present, else `filelist.f`; `FILELIST=` overrid
 | `rtl/pkg/` | `noc_pkg.sv`: constants, enums, 30-bit `hdr_t`, `vc_w()`/`cnt_w()` |
 | `rtl/front/` | input FIFOs, routing, input port, VC allocator |
 | `rtl/back/` | arbiter, switch allocator, crossbar, output units, `router_top` |
-| `tb/env/` | `flit_if`, `flit_pkt`, driver, monitor (#18), scoreboard with XY reference model (#40); generator and class env planned |
+| `tb/env/` | `flit_if`, `flit_pkt`, driver, monitor (#18), scoreboard with XY reference model (#40); `flit_txn` and 4-pattern `generator` (`tb_generator`); class env planned |
 | `tb/tests/` | `tb_<name>.sv` + `tb_<name>.f` per test; `waves/` has a `.gtkw` per test |
 | `tb/sva/` | `PLAN.md`, `<block>_sva.sv` per block, `bind_all.sv` (the only place SVA attaches) |
 | `formal/` | JasperGold Tcl per block; `fifo.tcl` first |
