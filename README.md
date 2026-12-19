@@ -12,7 +12,6 @@ Guide: Prof. P. Anuradha, CBIT. Current phase, gates and counters: [`docs/STATE.
 - `make check` (lint + seeds) runs every `tb/tests/*.f` on every PR and push; `make neg` runs two expected-failure tests.
 - SVA: P01-P06 (FIFO) bound to `input_fifo`, run in `tb_fifo` and `tb_fifo_link`. Plan: [`tb/sva/PLAN.md`](tb/sva/PLAN.md). Phase 2 floor: a named set of 40 properties passing, each with a registered mutant kill and a reachable antecedent cover.
 - Formal: no property proven yet. Coverage: `tb/cov/` does not exist yet. Both are Phase 2 (Jan-Feb 2027).
-- Phase 2 class TB: `flit_txn` + 4-pattern `generator` (UNIFORM, HOTSPOT, ADVERSARIAL, NEIGHBOUR), checked by `tb_generator`; `driver_c`/`sink_c`/`env` and `tb_random_*` follow.
 
 ## Results so far
 
@@ -77,7 +76,7 @@ Filelist: `tb/tests/<TEST>.f` if present, else `filelist.f`; `FILELIST=` overrid
 | `rtl/pkg/` | `noc_pkg.sv`: constants, enums, 30-bit `hdr_t`, `vc_w()`/`cnt_w()` |
 | `rtl/front/` | input FIFOs, routing, input port, VC allocator |
 | `rtl/back/` | arbiter, switch allocator, crossbar, output units, `router_top` |
-| `tb/env/` | `flit_if`, `flit_pkt`, driver, monitor (#18), scoreboard with XY reference model (#40); `flit_txn` and 4-pattern `generator` (`tb_generator`); class env planned |
+| `tb/env/` | `flit_if`, `flit_pkt`, driver, monitor (#18), scoreboard with XY reference model (#40); generator and class env planned |
 | `tb/tests/` | `tb_<name>.sv` + `tb_<name>.f` per test; `waves/` has a `.gtkw` per test |
 | `tb/sva/` | `PLAN.md`, `<block>_sva.sv` per block, `bind_all.sv` (the only place SVA attaches) |
 | `formal/` | JasperGold Tcl per block; `fifo.tcl` first |
@@ -201,7 +200,7 @@ This section wins for process; `docs/STATE.md` wins for dates and status. Change
 
 | Tool | Where | Use |
 |---|---|---|
-| Verilator 5.020+ | everyone | lint, sim, CI; `--assert` supports `##[0:N]`; ignores `constraint` blocks (CONSTRAINTIGN), so the class TB picks fields with `$urandom_range` |
+| Verilator 5.020+ | everyone | lint, sim, CI; `--assert` supports `##[0:N]` |
 | Icarus 12, GTKWave | everyone | fallback sim, `make waves` |
 | Xcelium (xrun 22.09-s003) | lab | `SIM=xcelium` cross-check. 28 Oct 2026: 8 tests lint + seeds 1-5 reported green (Q-001), but the Makefile did not pass `SEED` to `xrun`, so seeds 2-5 reran seed 1; fix pending. Not yet run: every test added since, incl. `tb_crossbar`, `tb_output_unit`, `tb_router_top` |
 | JasperGold 2022.09 | lab | Phase 2 formal. `formal/fifo.tcl` entry point; TP-001 fixed in #21, clean `analyze` re-run pending |
