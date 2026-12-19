@@ -14,11 +14,12 @@ class generator #(
   mailbox #(txn_t) mbx [1 << noc_pkg::PORT_W];
   bit              id_busy [N_IDS];                    //set at issue, cleared by release()
   event            released;
+  int unsigned     id_waits;                           //times run() blocked on an outstanding pkt_id
   int unsigned     xc, yc;
   noc_pkg::port_e  hot;                                //HOTSPOT / ADVERSARIAL target
 
   function new(input int unsigned x, input int unsigned y);
-    xc = x; yc = y;
+    xc = x; yc = y; id_waits = 0;
     for (int p = 0; p < int'(noc_pkg::NUM_PORTS); p++) mbx[p] = new();
   endfunction
 
@@ -47,6 +48,7 @@ class generator #(
     for (int unsigned k = 0; k < n; k++) begin
       txn_t t = new();
       noc_pkg::port_e src = noc_pkg::port_e'($urandom_range(noc_pkg::NUM_PORTS - 1, 0));
+      if (id_busy[id]) id_waits++;
       while (id_busy[id]) @(released);                 //wait: 256 IDs outstanding
       id_busy[id] = 1'b1;
       t.pick(src, pick_dst(pat, src), xc, yc, noc_pkg::PKT_ID_W'(id));

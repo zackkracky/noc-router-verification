@@ -12,7 +12,7 @@ Guide: Prof. P. Anuradha, CBIT. Current phase, gates and counters: [`docs/STATE.
 - `make check` (lint + seeds) runs every `tb/tests/*.f` on every PR and push; `make neg` runs two expected-failure tests.
 - SVA: P01-P06 (FIFO) bound to `input_fifo`, run in `tb_fifo` and `tb_fifo_link`. Plan: [`tb/sva/PLAN.md`](tb/sva/PLAN.md). Phase 2 floor: a named set of 40 properties passing, each with a registered mutant kill and a reachable antecedent cover.
 - Formal: no property proven yet. Coverage: `tb/cov/` does not exist yet. Both are Phase 2 (Jan-Feb 2027).
-- Phase 2 class TB: `flit_txn` + 4-pattern `generator` (`tb_generator`); class env (`driver_c`, `sink_c`, `env`) drives `router_top` in `tb_random_uniform`, 200 scoreboard-checked packets per seed. HOTSPOT, ADVERSARIAL, NEIGHBOUR tests follow.
+- Phase 2 class TB: `flit_txn` + 4-pattern `generator` (`tb_generator`); class env (`driver_c`, `sink_c`, `env`) drives `router_top` in `tb_random_uniform`, 300 scoreboard-checked packets per seed (more than the 256 pkt_ids, so ID reuse is exercised). HOTSPOT, ADVERSARIAL, NEIGHBOUR tests follow.
 
 ## Results so far
 

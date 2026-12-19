@@ -8,6 +8,7 @@ class env #(
   typedef flit_txn #(FLIT_WIDTH, NUM_VCS)                  txn_t;
   typedef flit_obs #(FLIT_WIDTH)                           obs_t;
   typedef virtual flit_if #(.FLIT_WIDTH(FLIT_WIDTH), .NUM_VCS(NUM_VCS)) vif_t;
+  localparam int unsigned MAX_C = (1 << noc_pkg::COORD_W) - 1;   //top mesh coordinate
 
   generator #(FLIT_WIDTH, NUM_VCS)               gen;
   driver_c  #(FLIT_WIDTH, NUM_VCS, BUFFER_DEPTH) drv [1 << noc_pkg::PORT_W];   //8, see generator.mbx
@@ -19,7 +20,7 @@ class env #(
 
   function new(input int unsigned xc, input int unsigned yc,
                input int unsigned gap = 25, input int unsigned dly = 3);
-    if (xc == 0 || xc >= 7 || yc == 0 || yc >= 7)
+    if (xc == 0 || xc >= MAX_C || yc == 0 || yc >= MAX_C)
       $fatal(1, "env: router (%0d,%0d) must be interior so every port has a destination", xc, yc);
     gen = new(xc, yc);
     sent = new(); obs = new();
@@ -62,6 +63,8 @@ class env #(
     while (done_pkts < n && cyc < n * 200) begin
       @(negedge drv[0].vif.clk);
       cyc++;
+      if (!drv[0].vif.rst_n)                           //packets in flight would never free their pkt_id
+        $fatal(1, "env: reset during run() is not supported (cycle %0d, %0d/%0d done)", cyc, done_pkts, n);
     end
     ok = (done_pkts == n);
     if (!ok) $error("env: TIMEOUT %0d/%0d packets after %0d cycles", done_pkts, n, cyc);
@@ -70,7 +73,7 @@ class env #(
       ok = 1'b0;
       $error("env: credits not returned after drain");
     end
-    $display("env: %s %0d/%0d packets, pattern=%s hot=%0d seed=%0d, %0d cycles",
-             ok ? "done" : "FAIL", done_pkts, n, pat.name(), gen.hot, seed, cyc);
+    $display("env: %s %0d/%0d packets, pattern=%s hot=%0d seed=%0d, %0d cycles, %0d pkt_id waits",
+             ok ? "done" : "FAIL", done_pkts, n, pat.name(), gen.hot, seed, cyc, gen.id_waits);
   endtask
 endclass

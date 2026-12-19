@@ -84,6 +84,7 @@ module random_case #(
 
   initial begin
     void'($value$plusargs("seed=%d", seed));
+    $display("effective seed=%0d", seed);              //checked against SEED by the Makefile seed fix
     @(negedge clk);                                     //in_vif/out_vif set at time 0
     e = new(XC, YC);
     for (int p = 0; p < int'(NUM_PORTS); p++) e.connect(port_e'(p), in_vif[p], out_vif[p]);
@@ -101,6 +102,10 @@ module random_case #(
           ok = 1'b0;
           $error("output %0d VC%0d credit %0d, expected %0d", o, v, dut.ocredit_count[o][v], BUFFER_DEPTH);
         end
+    if (N_PKTS > (1 << PKT_ID_W) && e.gen.id_waits == 0) begin   //reuse path must have run
+      ok = 1'b0;
+      $error("%0d packets but the generator never waited for a free pkt_id", N_PKTS);
+    end
     sb.check_end_of_test(sb_ok);
     if (!ok || !sb_ok) $fatal(1, "%s seed=%0d FAILED", PATTERN.name(), seed);
     $display("TEST PASSED");
