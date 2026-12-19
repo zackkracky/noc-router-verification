@@ -1,0 +1,3 @@
+`verilator_config
+// flit_if clk/rst_n are read by driver_c/sink_c through a virtual interface, which lint cannot see.
+lint_off -rule UNUSEDSIGNAL -file "*tb/env/flit_if.sv" -lines 6-7
