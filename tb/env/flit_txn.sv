@@ -18,13 +18,14 @@ class flit_txn #(
   function void pick(input noc_pkg::port_e src, input noc_pkg::port_e dst,
                      input int unsigned xc, input int unsigned yc,
                      input logic [noc_pkg::PKT_ID_W-1:0] id);
-    localparam int unsigned CW = noc_pkg::COORD_W;
+    localparam int unsigned CW    = noc_pkg::COORD_W;
+    localparam int unsigned MAX_C = (1 << CW) - 1;     //top mesh coordinate
     src_port = src; dst_port = dst; pkt_id = id;
     dst_x = CW'(xc); dst_y = CW'(yc);
     case (dst)
-      noc_pkg::E: begin dst_x = CW'($urandom_range(7, xc + 1)); dst_y = CW'($urandom_range(7, 0)); end
-      noc_pkg::W: begin dst_x = CW'($urandom_range(xc - 1, 0)); dst_y = CW'($urandom_range(7, 0)); end
-      noc_pkg::N: dst_y = CW'($urandom_range(7, yc + 1));
+      noc_pkg::E: begin dst_x = CW'($urandom_range(MAX_C, xc + 1)); dst_y = CW'($urandom_range(MAX_C, 0)); end
+      noc_pkg::W: begin dst_x = CW'($urandom_range(xc - 1, 0)); dst_y = CW'($urandom_range(MAX_C, 0)); end
+      noc_pkg::N: dst_y = CW'($urandom_range(MAX_C, yc + 1));
       noc_pkg::S: dst_y = CW'($urandom_range(yc - 1, 0));
       default: ;
     endcase
