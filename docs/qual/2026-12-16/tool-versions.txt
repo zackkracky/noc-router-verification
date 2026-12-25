@@ -1,0 +1,7 @@
+Xcelium:     xrun(64) 22.09-s003
+JasperGold:  Jasper Apps 2022.09p001 64 bits 2022.10.25
+GNU make:    4.2.1 (lab host; see TP-003)
+Commit:      7ff4d1560a2e3144eca7562427df580534c7fe4c (GitHub zip, sha256 369f03777766ec0773693907e5f2e5d82a2b0c6213e3e48b93bfc070053a4c45)
+Source hash: 7857863dfd3b3efa (lab kit, before bench edits)
+Bench edits: Makefile L17 -> SRCS := $(shell cat $(FILELIST) 2>/dev/null) (TP-003, A and B); tb_crossbar.sv L85/86/93 automatic (TP-004, B)
+Date:        2026-12-16
