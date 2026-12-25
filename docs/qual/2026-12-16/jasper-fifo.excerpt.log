@@ -1,0 +1,83 @@
+# excerpt of jg_fifo.log (archive A-004), run 1 of run_jasper.sh, 2026-12-16 09:06 IST, commit 7ff4d15
+# kept: version, analyze/elaborate, every proven/covered line, the report summary. Removed: the echo of formal/fifo.tcl (in repo, unchanged since 7ff4d15), banner, engine codes, ProofGrid scheduling lines, the duplicate prove summary.
+Jasper Apps 2022.09p001 64 bits 2022.10.25 11:32:28 UTC
+Jasper Apps Analysis Session - <lab-scratch>
+[-- (VERI-1482)] Analyzing Verilog file '<tool-install>/jasper/lib/verilog/packages/std/std.sv' into library 'std'
+[-- (VERI-1482)] Analyzing Verilog file 'rtl/front/input_fifo.sv'
+[-- (VERI-1482)] Analyzing Verilog file 'tb/sva/fifo_sva.sv'
+[-- (VERI-1482)] Analyzing Verilog file 'tb/sva/bind_all.sv'
+INFO (ISW003): Top module name is "input_fifo".
+[INFO (VERI-1018)] tb/sva/fifo_sva.sv(4): compiling module 'fifo_sva:(DEPTH=32'b0100)'
+[INFO (VERI-1018)] rtl/front/input_fifo.sv(4): compiling module 'input_fifo'
+[<embedded>] %
+[<embedded>] % clock clk
+[<embedded>] % reset -expression {!rst_n}              ;# sync active-low, matches disable iff (!rst_n)
+INFO (IRS006): Current reset condition is "rst_n".
+[<embedded>] %
+[<embedded>] % set_prove_time_limit 600s
+[<embedded>] % prove -all                              ;# P03-P06 asserts under P01/P02 assumes
+INFO (IPF036): Starting proof on task: "<embedded>", 19 properties to prove with 0 already proven/unreachable
+INFO (IPF057): 0.0.PRE: The property "input_fifo._assert_1" was proven in 0.00 s.
+INFO (IPF057): 0.0.PRE: The property "input_fifo._assert_2" was proven in 0.00 s.
+INFO (IPF057): 0.0.PRE: The property "input_fifo.u_fifo_sva.a_p06_credit_iff_dequeue" was proven in 0.00 s.
+INFO (IPF057): 0.0.PRE: The property ":noDeadEnd" was proven in 0.00 s.
+INFO (IPF057): 0.0.PRE: The property ":noConflict" was proven in 0.00 s.
+INFO (IPF047): 0.0.PRE: The cover property ":live" was covered in 1 cycles in 0.00 s.
+INFO (IPF047): 0.0.Hp: The cover property "input_fifo._assert_2:precondition1" was covered in 1 cycles in 0.01 s.
+INFO (IPF047): 0.0.Hp: The cover property "input_fifo.u_fifo_sva.a_p02_no_read_when_empty:precondition1" was covered in 1 cycles in 0.01 s.
+INFO (IPF047): 0.0.Hp: The cover property "input_fifo.u_fifo_sva.a_p04_count_inc:precondition1" was covered in 1 cycles in 0.01 s.
+INFO (IPF047): 0.0.N: The cover property "input_fifo._assert_1:precondition1" was covered in 5 cycles in 0.01 s.
+INFO (IPF047): 0.0.N: The cover property "input_fifo._assert_4:precondition1" was covered in 2 cycles in 0.01 s by the incidental trace "input_fifo._assert_1:precondition1".
+INFO (IPF047): 0.0.N: The cover property "input_fifo.u_fifo_sva.a_p01_no_write_when_full:precondition1" was covered in 5 cycles in 0.01 s.
+INFO (IPF057): 0.0.Hp: The property "input_fifo._assert_3" was proven in 0.01 s.
+INFO (IPF057): 0.0.Hp: The property "input_fifo._assert_4" was proven in 0.01 s.
+INFO (IPF057): 0.0.Hp: The property "input_fifo._assert_5" was proven in 0.01 s.
+INFO (IPF057): 0.0.Hp: The property "input_fifo._assert_6" was proven in 0.01 s.
+INFO (IPF057): 0.0.Hp: The property "input_fifo.u_fifo_sva.a_p03_count_in_range" was proven in 0.01 s.
+INFO (IPF057): 0.0.Hp: The property "input_fifo.u_fifo_sva.a_p04_count_inc" was proven in 0.01 s.
+INFO (IPF057): 0.0.Hp: The property "input_fifo.u_fifo_sva.a_p05_count_dec" was proven in 0.01 s.
+INFO (IPF047): 0.0.Hp: The cover property "input_fifo._assert_6:precondition1" was covered in 2 cycles in 0.01 s.
+INFO (IPF047): 0.0.Hp: The cover property "input_fifo.u_fifo_sva.a_p05_count_dec:precondition1" was covered in 2 cycles in 0.01 s.
+INFO (IPF047): 0.0.Hp: The cover property "input_fifo._assert_5:precondition1" was covered in 3 cycles in 0.02 s.
+INFO (IPF059): Completed proof on task: "<embedded>" for proof thread 0
+[<embedded>] %
+[<embedded>] % report -summary                         ;# paste into docs/RESULTS.md with commit hash and this command
+[<embedded>] % exit -force
+[<embedded>] % INFO (IPL005): Received request to exit from the console.
+[<embedded>] %
+[<embedded>] % report -summary                         ;# paste into docs/RESULTS.md with commit hash and this command
+
+==============================================================
+    Jasper Verification Results
+==============================================================
+    2022.09p001 64 bits for Linux64 3.10.0-1062.1.2.el7.x86_64
+    Host Name: <lab-host>
+    User Name: <user>
+    Printed on: Wednesday, Dec16, 2026 09:06:10 AM IST
+    Working Directory: <lab-scratch>
+
+
+==============================================================
+SUMMARY
+==============================================================
+    Total Tasks           : 1
+    Total Properties      : 21
+          assumptions     : 2
+           - approved     : 0                   ( 0.0% )
+           - temporary    : 2                   ( 100.0% )
+          assertions      : 10
+           - proven       : 10                  ( 100.0% )
+           - marked_proven: 0                   ( 0.0% )
+           - cex          : 0                   ( 0.0% )
+           - ar_cex       : 0                   ( 0.0% )
+           - undetermined : 0                   ( 0.0% )
+           - unprocessed  : 0                   ( 0.0% )
+           - error        : 0                   ( 0.0% )
+          covers          : 9
+           - unreachable  : 0                   ( 0.0% )
+           - covered      : 9                   ( 100.0% )
+           - ar_covered   : 0                   ( 0.0% )
+           - undetermined : 0                   ( 0.0% )
+           - unprocessed  : 0                   ( 0.0% )
+           - error        : 0                   ( 0.0% )
+[<embedded>] % exit -force
