@@ -1,4 +1,4 @@
-
+//tb_input_port: input_port directed bring-up at 2 VCs; HEAD_TAIL then HEAD/BODY/TAIL through VA, SA, release and upstream credit
 `timescale 1ns/1ps
 `default_nettype none
 
@@ -38,8 +38,6 @@ module tb_input_port;
 
     logic in_credit_valid;
     logic [VC_W-1:0] in_credit_vc;
-
-    integer checks;
     logic unused_tb_outputs;
 
     always #5 clk <= ~clk;
@@ -62,27 +60,7 @@ module tb_input_port;
         .Y_COORD      (3),
         .ROUTE_ALGO   ("XY"),
         .IN_PORT      (4)
-    ) dut (
-        .clk              (clk),
-        .rst_n            (rst_n),
-        .in_flit          (in_flit),
-        .in_flit_valid    (in_flit_valid),
-        .in_flit_vc       (in_flit_vc),
-        .ocredit_avail    (ocredit_avail),
-        .ocredit_count    (ocredit_count),
-        .va_req           (va_req),
-        .va_out_port      (va_out_port),
-        .va_grant         (va_grant),
-        .va_out_vc        (va_out_vc),
-        .va_release       (va_release),
-        .sa_req           (sa_req),
-        .sa_out_port      (sa_out_port),
-        .sa_out_vc        (sa_out_vc),
-        .sa_flit          (sa_flit),
-        .sa_grant         (sa_grant),
-        .in_credit_valid  (in_credit_valid),
-        .in_credit_vc     (in_credit_vc)
-    );
+    ) dut (.*);
 
     initial begin
         clk             = 1'b0;
@@ -95,7 +73,6 @@ module tb_input_port;
         va_grant        = '0;
         va_out_vc       = '0;
         sa_grant        = '0;
-        checks          = 0;
 
         // Reset
         repeat (3) @(negedge clk);
@@ -125,8 +102,6 @@ module tb_input_port;
         if (va_out_port[0] !== noc_pkg::PORT_W'(noc_pkg::L))
             $fatal(1, "Expected LOCAL route, got %0d", va_out_port[0]);
 
-        checks = checks + 1;
-
         // Grant output VC 1 to input VC 0.
         va_out_vc[0] = VC_W'(1);
         va_grant[0]  = 1'b1;
@@ -140,8 +115,6 @@ module tb_input_port;
         if (sa_req[0] !== 1'b0)
             $fatal(1, "SA request asserted without output credit");
 
-        checks = checks + 1;
-
         // Make output LOCAL VC 1 available.
         ocredit_avail[4][1] = 1'b1;
 
@@ -154,8 +127,6 @@ module tb_input_port;
 
         if (sa_flit[0] !== in_flit)
             $fatal(1, "SA flit does not match injected flit");
-
-        checks = checks + 1;
 
         // Final switch grant dequeues the HEAD_TAIL flit.
         sa_grant[0] = 1'b1;
@@ -174,20 +145,13 @@ module tb_input_port;
         if (in_credit_vc !== VC_W'(0))
             $fatal(1, "Expected upstream credit for input VC 0");
 
-        checks = checks + 1;
-
         // Credit valid must clear on the following cycle.
         @(negedge clk);
         #1;
         if (in_credit_valid !== 1'b0)
             $fatal(1, "Upstream credit valid did not clear");
 
-        checks = checks + 1;
-
-
-        // --------------------------------------------------------
         // Multi-flit packet: HEAD -> BODY -> TAIL
-        // --------------------------------------------------------
 
         // Inject HEAD into input VC 0.
         in_flit = '0;
@@ -232,8 +196,6 @@ module tb_input_port;
         if (va_req[0] !== 1'b0)
             $fatal(1, "Unexpected VA request while packet is active");
 
-        checks = checks + 1;
-
         // Dequeue HEAD. It must not release the output VC.
         sa_grant[0] = 1'b1;
         #1;
@@ -254,8 +216,6 @@ module tb_input_port;
 
         if (va_release[0] !== 1'b0)
             $fatal(1, "BODY incorrectly released output VC");
-
-        checks = checks + 1;
 
         // Dequeue BODY. Allocation must remain active.
         sa_grant[0] = 1'b1;
@@ -286,15 +246,11 @@ module tb_input_port;
         if (in_credit_valid !== 1'b1 || in_credit_vc !== VC_W'(0))
             $fatal(1, "Missing upstream credit after TAIL dequeue");
 
-        checks = checks + 1;
-
         @(negedge clk);
         #1;
         if (va_req[0] !== 1'b0 || sa_req[0] !== 1'b0)
             $fatal(1, "Input VC did not return to idle after TAIL");
 
-
-        // --------------------------------------------------------
         $display("TEST PASSED");
         $finish;
     end

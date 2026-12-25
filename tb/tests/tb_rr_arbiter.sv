@@ -2,15 +2,13 @@
 `timescale 1ns/1ps
 /* verilator lint_off DECLFILENAME */
 
-// ---------------------------------------------------------------------------
-// rr_arbiter_chk: one DUT of width N plus its reference model and checks
-// ---------------------------------------------------------------------------
+//rr_arbiter_chk: one DUT of width N plus its reference model and checks
 module rr_arbiter_chk #(
     parameter int N = 5,
     parameter int IDX_W = (N > 1)?$clog2(N):1,
     parameter int SEED = 1
     ) (
-    input  logic clk,
+    input  wire logic clk,
     output logic done,// all phases finished
     output int   errs // error count
     );
@@ -22,17 +20,9 @@ module rr_arbiter_chk #(
     logic [IDX_W-1:0] grant_idx;
     logic grant_vld;
 
-    rr_arbiter #(.N(N)) dut (
-        .clk (clk),
-        .rst_n (rst_n),
-        .req (req),
-        .en (en),
-        .grant (grant),
-        .grant_idx (grant_idx),
-        .grant_vld (grant_vld)
-    );
+    rr_arbiter #(.N(N)) dut (.*);
 
-    // ---------------- reference model, written independently of the RTL ----------------
+    //reference model, written independently of the RTL
     int unsigned ref_ptr;
 
     function automatic int ref_idx(logic [N-1:0] r, int unsigned p); //r = request vector & p = priority pointer
@@ -179,9 +169,7 @@ module rr_arbiter_chk #(
 
 endmodule
 
-// ---------------------------------------------------------------------------
-// tb_rr_arbiter: top, runs all widths in parallel
-// ---------------------------------------------------------------------------
+//tb_rr_arbiter: top, runs all widths in parallel
 module tb_rr_arbiter;
   logic clk = 1'b0;
   initial forever #5 clk = ~clk;// 100 MHz

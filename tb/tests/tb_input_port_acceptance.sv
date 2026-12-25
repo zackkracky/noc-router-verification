@@ -1,4 +1,4 @@
-
+//tb_input_port_acceptance: input_port HEAD timing C0-C5 (INTERFACE s7.1) and one VC filled to BUFFER_DEPTH
 `timescale 1ns/1ps
 `default_nettype none
 
@@ -56,27 +56,7 @@ module tb_input_port_acceptance;
         .Y_COORD      (3),
         .ROUTE_ALGO   ("XY"),
         .IN_PORT      (4)
-    ) dut (
-        .clk             (clk),
-        .rst_n           (rst_n),
-        .in_flit         (in_flit),
-        .in_flit_valid   (in_flit_valid),
-        .in_flit_vc      (in_flit_vc),
-        .ocredit_avail   (ocredit_avail),
-        .ocredit_count   (ocredit_count),
-        .va_req          (va_req),
-        .va_out_port     (va_out_port),
-        .va_grant        (va_grant),
-        .va_out_vc       (va_out_vc),
-        .va_release      (va_release),
-        .sa_req          (sa_req),
-        .sa_out_port     (sa_out_port),
-        .sa_out_vc       (sa_out_vc),
-        .sa_flit         (sa_flit),
-        .sa_grant        (sa_grant),
-        .in_credit_valid (in_credit_valid),
-        .in_credit_vc    (in_credit_vc)
-    );
+    ) dut (.*);
 
     function automatic logic [FLIT_WIDTH-1:0] make_flit(
         input logic [1:0] ftype,
@@ -84,47 +64,40 @@ module tb_input_port_acceptance;
         input logic [2:0] dst_y,
         input logic [7:0] marker
     );
-        logic [FLIT_WIDTH-1:0] value;
-        begin
-            value = '0;
-            value[FLIT_WIDTH-1 -: 2] = ftype;
-            value[FLIT_WIDTH-3 -: 3] = dst_x;
-            value[FLIT_WIDTH-6 -: 3] = dst_y;
-            value[7:0] = marker;
-            return value;
-        end
+        logic [FLIT_WIDTH-1:0] value = '0;
+        value[FLIT_WIDTH-1 -: 2] = ftype;
+        value[FLIT_WIDTH-3 -: 3] = dst_x;
+        value[FLIT_WIDTH-6 -: 3] = dst_y;
+        value[7:0] = marker;
+        return value;
     endfunction
 
     task automatic reset_dut;
-        begin
-            @(negedge clk);
-            rst_n = 1'b0;
-            in_flit_valid = 1'b0;
-            in_flit = '0;
-            in_flit_vc = '0;
-            va_grant = '0;
-            va_out_vc = '0;
-            sa_grant = '0;
-            ocredit_avail = '0;
-            ocredit_count = '0;
+        @(negedge clk);
+        rst_n = 1'b0;
+        in_flit_valid = 1'b0;
+        in_flit = '0;
+        in_flit_vc = '0;
+        va_grant = '0;
+        va_out_vc = '0;
+        sa_grant = '0;
+        ocredit_avail = '0;
+        ocredit_count = '0;
 
-            repeat (2) @(negedge clk);
-            rst_n = 1'b1;
-            @(negedge clk);
-        end
+        repeat (2) @(negedge clk);
+        rst_n = 1'b1;
+        @(negedge clk);
     endtask
 
     task automatic inject(
         input logic [VC_W-1:0] vc,
         input logic [FLIT_WIDTH-1:0] data
     );
-        begin
-            in_flit_vc = vc;
-            in_flit = data;
-            in_flit_valid = 1'b1;
-            @(negedge clk);
-            in_flit_valid = 1'b0;
-        end
+        in_flit_vc = vc;
+        in_flit = data;
+        in_flit_valid = 1'b1;
+        @(negedge clk);
+        in_flit_valid = 1'b0;
     endtask
 
     initial begin
@@ -140,9 +113,7 @@ module tb_input_port_acceptance;
         sa_grant = '0;
         checks = 0;
 
-        // =====================================================
         // TEST 1: Exact nominal HEAD timing from INTERFACE §7.1
-        // =====================================================
 
         reset_dut();
 

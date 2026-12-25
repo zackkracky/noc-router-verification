@@ -1,3 +1,4 @@
+//tb_fifo_bad_depth: input_fifo DEPTH=3 must fail lint on the DEPTH $error (make neg)
 `default_nettype none
 module tb_fifo_bad_depth;
     logic clk, rst_n, wr_valid, rd_ready;

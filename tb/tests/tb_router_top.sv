@@ -71,7 +71,6 @@ module tb_router_top #(
             S: dy = COORD_W'($urandom_range(0, YC - 1));
             default: ;
         endcase
-        if (o == N || o == S || o == L) dx = COORD_W'(XC);
         for (int i = 0; i < len; i++)
             q.push_back(mk(len == 1 ? HEAD_TAIL : i == 0 ? HEAD : i == len - 1 ? TAIL : BODY,
                            dx, dy, id, FLIT_IDX_W'(i)));

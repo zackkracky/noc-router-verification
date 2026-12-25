@@ -2,18 +2,14 @@
 `timescale 1ns/1ps
 /* verilator lint_off DECLFILENAME */
 
-/*
----------------------------------------------------------------------------
-sa_chk: one DUT at NUM_VCS = VC_COUNT plus its reference model and checks
----------------------------------------------------------------------------
-*/
+//sa_chk: one DUT at NUM_VCS = VC_COUNT plus its reference model and checks
 module sa_chk
   import noc_pkg::*;
 #(
     parameter int unsigned VC_COUNT = 2,
     parameter int unsigned SEED = 1
     ) (
-    input  logic clk,
+    input  wire logic clk,
     output logic done, //all phases finished
     output int errs, //error count
     output int max_wait //phase 5 result, reported by the top
@@ -29,17 +25,9 @@ module sa_chk
     logic [PORT_COUNT-1:0][PORT_COUNT-1:0] xbar_sel;
     logic [PORT_COUNT-1:0] issue;
 
-    switch_allocator #(.NUM_VCS(VC_COUNT)) dut (
-        .clk(clk),
-        .rst_n(rst_n),
-        .sa_req(sa_req),
-        .sa_out_port(sa_out_port),
-        .sa_grant(sa_grant),
-        .xbar_sel(xbar_sel),
-        .issue(issue)
-    );
+    switch_allocator #(.NUM_VCS(VC_COUNT)) dut (.*);
 
-    // ---------------- reference model, written independently of the RTL ----------------
+    //reference model, written independently of the RTL
     int unsigned m_s1_ptr [PORT_COUNT]; // per input, over VCs
     int unsigned m_s2_ptr [PORT_COUNT]; // per output, over inputs
     int m_s1_win [PORT_COUNT];// stage-1 pick per input, -1 = none
@@ -85,7 +73,7 @@ module sa_chk
     endtask
     /* verilator lint_on BLKSEQ */
 
-    // ---------------- s7 contract checks, independent of the model ----------------
+    //s7 contract checks, independent of the model
     task automatic contract(string tag);
         int hits;
         int o_of;
@@ -412,9 +400,7 @@ module sa_chk
 
 endmodule
 
-// ---------------------------------------------------------------------------
-// tb_switch_allocator: top, runs all VC counts in parallel
-// ---------------------------------------------------------------------------
+//tb_switch_allocator: top, runs all VC counts in parallel
 module tb_switch_allocator
   import noc_pkg::*;
 ;

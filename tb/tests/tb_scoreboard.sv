@@ -1,3 +1,4 @@
+//tb_scoreboard: scoreboard self-test; XY reference, interleaved VCs, HEAD_TAIL; +neg_* plusargs are the make neg expected-fail cases
 `default_nettype none
 
 module tb_scoreboard;
@@ -16,10 +17,7 @@ module tb_scoreboard;
     .NUM_VCS   (NVCS),
     .X_COORD   (3),
     .Y_COORD   (3)
-  ) dut (
-    .clk   (clk),
-    .rst_n (rst_n)
-  );
+  ) dut (.*);
 
   function automatic logic [FLIT_W-1:0] mk_flit(
     input ftype_e                ft,

@@ -1,4 +1,4 @@
-
+//tb_input_port_backpressure: input_port stall without grant, credit withdrawal and recovery, reset during a pending VA request
 `timescale 1ns/1ps
 `default_nettype none
 
@@ -38,8 +38,6 @@ module tb_input_port_backpressure;
 
     logic in_credit_valid;
     logic [VC_W-1:0] in_credit_vc;
-
-    integer checks;
     logic unused_tb_outputs;
 
     always #5 clk <= ~clk;
@@ -54,27 +52,7 @@ module tb_input_port_backpressure;
         .Y_COORD      (3),
         .ROUTE_ALGO   ("XY"),
         .IN_PORT      (4)
-    ) dut (
-        .clk              (clk),
-        .rst_n            (rst_n),
-        .in_flit          (in_flit),
-        .in_flit_valid    (in_flit_valid),
-        .in_flit_vc       (in_flit_vc),
-        .ocredit_avail    (ocredit_avail),
-        .ocredit_count    (ocredit_count),
-        .va_req           (va_req),
-        .va_out_port      (va_out_port),
-        .va_grant         (va_grant),
-        .va_out_vc        (va_out_vc),
-        .va_release       (va_release),
-        .sa_req           (sa_req),
-        .sa_out_port      (sa_out_port),
-        .sa_out_vc        (sa_out_vc),
-        .sa_flit          (sa_flit),
-        .sa_grant         (sa_grant),
-        .in_credit_valid  (in_credit_valid),
-        .in_credit_vc     (in_credit_vc)
-    );
+    ) dut (.*);
 
     initial begin
         clk             = 1'b0;
@@ -87,14 +65,12 @@ module tb_input_port_backpressure;
         va_grant        = '0;
         va_out_vc       = '0;
         sa_grant        = '0;
-        checks          = 0;
 
         // Reset
         repeat (3) @(negedge clk);
         rst_n = 1'b1;
 
         // Backpressure: no grant, credit withdrawal and recovery
-        // --------------------------------------------------------
 
         // Prepare a new LOCAL HEAD_TAIL packet on input VC 0.
         // Begin with output credit unavailable.
@@ -129,8 +105,6 @@ module tb_input_port_backpressure;
         if (sa_req[0] !== 1'b0)
             $fatal(1, "SA request asserted without output credit");
 
-        checks = checks + 1;
-
         // Restore credit, but deliberately do not grant the flit.
         ocredit_avail[4][1] = 1'b1;
         #1;
@@ -154,8 +128,6 @@ module tb_input_port_backpressure;
                 $fatal(1, "Upstream credit returned without dequeue");
         end
 
-        checks = checks + 1;
-
         // Withdraw output credit while the flit is still stalled.
         ocredit_avail[4][1] = 1'b0;
         #1;
@@ -167,8 +139,6 @@ module tb_input_port_backpressure;
 
         if (in_credit_valid !== 1'b0)
             $fatal(1, "Credit returned after output credit withdrawal");
-
-        checks = checks + 1;
 
         // Restore credit and now grant the flit.
         ocredit_avail[4][1] = 1'b1;
@@ -187,16 +157,12 @@ module tb_input_port_backpressure;
         if (in_credit_valid !== 1'b1 || in_credit_vc !== VC_W'(0))
             $fatal(1, "Missing upstream credit after backpressure dequeue");
 
-        checks = checks + 1;
-
         @(negedge clk);
         #1;
         if (sa_req[0] !== 1'b0 || va_req[0] !== 1'b0)
             $fatal(1, "Input VC did not return to idle after backpressure test");
 
-        // --------------------------------------------------------
         // Reset during activity: clear a pending VA request
-        // --------------------------------------------------------
 
         in_flit = '0;
         in_flit[FLIT_WIDTH-1 -: 2] = FTYPE_HEAD_TAIL;
@@ -241,8 +207,6 @@ module tb_input_port_backpressure;
 
         if (in_credit_valid !== 1'b0)
             $fatal(1, "Unexpected upstream credit after reset recovery");
-
-        checks = checks + 1;
 
         $display("TEST PASSED");
         $finish;

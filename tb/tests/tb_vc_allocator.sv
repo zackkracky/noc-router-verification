@@ -1,3 +1,4 @@
+//tb_vc_allocator: vc_allocator directed checks at NUM_VCS_T; single grant, busy/release timing, same-cycle distinct VCs, round-robin on one free VC
 `timescale 1ns/1ps
 
 module tb_vc_allocator #(
@@ -28,16 +29,7 @@ module tb_vc_allocator #(
 
     vc_allocator #(
         .NUM_VCS(NUM_VCS_T)
-    ) dut (
-        .clk(clk),
-        .rst_n(rst_n),
-        .va_req(va_req),
-        .va_out_port(va_out_port),
-        .va_release(va_release),
-        .va_grant(va_grant),
-        .va_out_vc(va_out_vc),
-        .ovc_free(ovc_free)
-    );
+    ) dut (.*);
 
     task automatic check(input logic condition, input string message);
         if ((^va_out_vc) === 1'bx) begin
@@ -92,7 +84,6 @@ module tb_vc_allocator #(
         check(!ovc_free[1][0], "allocated output VC becomes busy");
 
         // Test 2: allocated input VC cannot receive another grant.
-        #1;
         check(!va_grant[0][0], "active input VC is not granted again");
 
         // Test 3: another requester can use the remaining output VC.
@@ -199,8 +190,7 @@ module tb_vc_allocator #(
         // Reserve higher-numbered output VCs while VC 0 is still busy.
         // Use separate input VCs on port 3 for these reservations.
         for (int vc = 2; vc < NUM_VCS_T; vc++) begin
-            int reserve_input_vc;
-            reserve_input_vc = vc - 2;
+            automatic int reserve_input_vc = vc - 2;
 
             va_req[3][reserve_input_vc] = 1;
             va_out_port[3][reserve_input_vc] = PORT_W'(2);
@@ -244,14 +234,7 @@ module tb_vc_allocator #(
 
         // Check the round-robin order while only output VC 0 is free.
         for (int k = 0; k < 4; k++) begin
-            int expected_port;
-
-            case (k)
-                0: expected_port = 0;
-                1: expected_port = 1;
-                2: expected_port = 2;
-                default: expected_port = 0;
-            endcase
+            automatic int expected_port = k % 3; // inputs 0,1,2 then wrap to 0
 
             #1;
             check(va_grant[expected_port][0] &&
@@ -278,14 +261,8 @@ module tb_vc_allocator #(
         va_req[1][0] = 0;
         va_req[2][0] = 0;
 
-        if (errors == 0) begin
-            $display("--------------------------------");
-            $display("TEST PASSED");
-        end else begin
-            $display("--------------------------------");
-            $display("TEST FAILED: %0d errors", errors);
-            $fatal(1);
-        end
+        if (errors != 0) $fatal(1, "TEST FAILED: %0d errors", errors);
+        $display("TEST PASSED");
 
         $finish;
     end
