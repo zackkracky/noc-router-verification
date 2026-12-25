@@ -1,4 +1,4 @@
-
+//tb_fifo: input_fifo directed ordering, wraparound, simultaneous read/write; +defensive adds overflow/underflow, +sva_only logs TB checks
 `default_nettype none
 
 module tb_fifo;
@@ -25,19 +25,7 @@ module tb_fifo;
     input_fifo #(
         .WIDTH(WIDTH),
         .DEPTH(DEPTH)
-    ) dut (
-        .clk(clk),
-        .rst_n(rst_n),
-        .wr_valid(wr_valid),
-        .wr_data(wr_data),
-        .rd_ready(rd_ready),
-        .rd_valid(rd_valid),
-        .rd_data(rd_data),
-        .count(count),
-        .full(full),
-        .empty(empty),
-        .credit_out(credit_out)
-    );
+    ) dut (.*);
 
     always #5 clk <= ~clk;
 

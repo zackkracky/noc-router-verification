@@ -3,8 +3,8 @@ interface flit_if #(
   parameter int unsigned FLIT_WIDTH = 64,
   parameter int unsigned NUM_VCS = 2
 ) (
-  input logic clk,
-  input logic rst_n
+  input wire logic clk,
+  input wire logic rst_n
 );
   localparam int unsigned VC_W = noc_pkg::vc_w(NUM_VCS);
 
