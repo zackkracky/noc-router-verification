@@ -89,6 +89,7 @@ These are pilot measurements, not the paper's matrix. The paper's 37 mutants in 
 | D-001 | 2026-11-03 | `switch_allocator` starvation max wait, `NUM_VCS` 1/2/3/4 at seed 1 | 4 / 9 / 13 / 14 cycles against bound `N_SA = NUM_VCS*NUM_PORTS-1` = 4 / 9 / 14 / 19 | `08c0fdf` | `make sim TEST=tb_switch_allocator SEED=1` |
 | D-002 | 2026-11-03 | `switch_allocator` allocation efficiency (grants / maximum bipartite matching), `NUM_VCS` 1/2/3/4 | 1.0000 / 0.9136 / 0.8345 / 0.7795 | `08c0fdf` | `make sim TEST=tb_switch_allocator SEED=1` |
 | D-003 | 2026-11-03 | `rr_arbiter` max wait under a held request, `N` = 1,2,3,4,5,8 | `N-1` in every case (bound tight) | `edce4cc` | `make sim TEST=tb_rr_arbiter SEED=1` |
+| D-004 | 2026-12-26 | `router_top` area at (3,3), Yosys 0.71+140 `synth_xilinx -family xc7`, `NUM_VCS` 2/3/4 at `BUFFER_DEPTH` 4 | 3803 / 5156 / 7907 LUT, 645 / 835 / 1005 FF, 0 BRAM; all 9 points in `fpga/results.csv`. Synthesis only, no timing | `95215e5` RTL + `fpga/` from the PR that adds this row | `python3 fpga/sweep.py` |
  
 `D-001` is **measured, not proven**, and tight only at `NUM_VCS <= 2`. Any paper sentence about the bound says "measured"; the proof is formal work in Phase 2.
  

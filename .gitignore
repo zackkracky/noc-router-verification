@@ -48,3 +48,6 @@ waves.shm/
 .simvision/
 *.trn
 *.dsn
+
+# FPGA synthesis outputs
+/fpga/build/
