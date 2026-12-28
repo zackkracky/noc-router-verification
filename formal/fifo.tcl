@@ -13,6 +13,6 @@ clock clk
 reset -expression {!rst_n}              ;# sync active-low, matches disable iff (!rst_n)
 
 set_prove_time_limit 600s
-prove -all                              ;# P03-P06 asserts under P01/P02 assumes
+prove -all                              ;# P03-P06, A14 asserts under P01/P02 assumes
 
 report -summary                         ;# paste into docs/RESULTS.md with commit hash and this command
