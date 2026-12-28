@@ -1,23 +1,28 @@
 # NoC router interface specification — spec-v1 candidate
 
-Owner: Sachin (V1). Revision: 4 November 2026 (section 0 implementation status refreshed to `main` at `b2be922`; signal-level contract unchanged). Status: **DRAFT — proposed decisions, not frozen or approved.**
+Owner: Sachin (V1). Revision: 25 December 2026 (section 0 implementation status refreshed to `main` at `95215e5`; signal-level contract unchanged since 4 November). Status: **candidate for spec-v1 sign-off — not frozen until all four lines below name one commit.**
 
 This contract covers the five-port wormhole router, its links, internal front/back boundary, and testbench connections. It is a specification, not executable RTL. Use this filename, `docs/INTERFACE.md`; an additional `interface.spec` file would duplicate the source of truth.
 
 ## 0. Authority and decisions requiring sign-off
 
-Scope of review: this document against the repository state on `main` at `b2be922` (PRs #29–#31 merged). It cites no file outside `main`. On `main` today:
+Scope of review: this document against the repository state on `main` at `95215e5` (PRs up to #60 merged). It cites no file outside `main`. On `main` today:
 
 | Section | Implemented by | PR |
 |---|---|---|
 | 1-2 parameters, types, flit layout | `rtl/pkg/noc_pkg.sv`, `tb/tests/tb_noc_pkg.sv` | #14 |
-| 6 FIFO contract | `rtl/front/input_fifo.sv`, `tb/tests/tb_fifo.sv`, `tb/sva/fifo_sva.sv` (P01-P06) | #13, #17 |
+| 6 FIFO contract | `rtl/front/input_fifo.sv`, `tb/tests/tb_fifo.sv`, `tb_fifo_bad_depth`, `tb/sva/fifo_sva.sv` (P01-P06) | #13, #17, #37 |
+| 3 XY routing (T11 `route_credit` input reserved, unused by XY) | `rtl/front/route_unit.sv`, `tb/tests/tb_route.sv` | #36 |
+| 4/5 input port, per-VC state, credit return | `rtl/front/input_port.sv`, `tb_input_port{,_1vc,_3vc,_4vc,_acceptance,_backpressure,_multivc}` | #41-#46 |
+| T9 VC ownership | `rtl/front/vc_allocator.sv`, `tb_vc_allocator{,_3vc,_4vc}` | #39 |
 | 7.2 arbiter contract | `rtl/back/rr_arbiter.sv`, `tb/tests/tb_rr_arbiter.sv` | #16 |
 | 7 switch allocation | `rtl/back/switch_allocator.sv`, `tb/tests/tb_switch_allocator.sv` | #20 |
 | 7 crossbar | `rtl/back/crossbar.sv`, `tb/tests/tb_crossbar.sv` | #29 |
 | 5 output register and credits | `rtl/back/output_unit.sv`, `tb/tests/tb_output_unit.sv` | #30 |
-| 4/7 router wiring | `rtl/back/router_top.sv`; front and back halves wired, `tb_router_top` | #31, this PR |
+| 4/7 router wiring | `rtl/back/router_top.sv`, front and back halves integrated; `tb_router_top` (20 port pairs, 60-packet contention) | #31, #48 |
 | 8 testbench interface | `tb/env/flit_if.sv`, `flit_driver.sv`, `flit_monitor.sv`, `flit_pkt.sv`; `tb_flit_if`, `tb_fifo_link`, `tb_fifo_empty_read` | #18 |
+| 8 class environment | `tb/env/flit_txn.sv`, `generator.sv`, `driver_c.sv`, `sink_c.sv`, `env.sv`; `tb_generator`, `tb_random_uniform` | #52, #55 |
+| 9 scoreboard identity | `tb/env/scoreboard.sv`, `tb_scoreboard` | #40 |
 
 
 This document is the only signal-level authority for the project and is self-contained: every decision it relies on is stated here, and no earlier interface draft or pre-repository planning document is needed to read it. Those earlier documents are historical and are not cited in a PR, a property or the paper; where their content survives, it has been restated here. Until `spec-v1` is tagged this is a candidate and the decision table below is what reviewers sign. Once tagged, this document governs behavior and `noc_pkg` implements the agreed constants and types. A disagreement between this document and RTL is a defect to resolve in the same PR, not permission for either to silently override the other.
