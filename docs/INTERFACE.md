@@ -41,7 +41,7 @@ This document is the only signal-level authority for the project and is self-con
 Sign-off (name / date / reviewed commit). Each reviewer fills in their own line after reading the final PR head; all four lines must name the same commit. Any later edit to this file invalidates the sign-offs.
 - Revanth — front RTL: pending
 - Arnav — back RTL and shared package: pending
-- Sachin — testbench/interface: pending
+- Sachin — testbench/interface: signed, 2026-12-28, reviewed a075c19
 - Aashish — assertions/scoreboard: pending
 
 Merge this PR only after all four reviewers sign the decision table above. Keep the merge untagged. Tag `spec-v1` only after `noc_pkg.sv`, the front RTL, and the back RTL agree with this contract and the interface acceptance checks pass. Later incompatible changes require all-four review and a new version. This PR does not create a Git tag or assert approval.
