@@ -1,0 +1,39 @@
+# excerpt of jg_analyze_all.log (archive A-004), run 3 of run_jasper.sh, 2026-12-16, commit 7ff4d15; command = jg -batch formal/analyze_all.tcl (lab kit copy). Removed: per-module VERI-1018 compile lines.
+Jasper Apps 2022.09p001 64 bits 2022.10.25 11:32:28 UTC
+Jasper Apps Analysis Session - <lab-scratch>
+% # jg_analyze_all.tcl: Verific analyze of all RTL + elaborate router_top, no proofs; TP-001 entry check for the front half (lab kit)
+% clear -all
+% analyze -sv12 \
+  rtl/pkg/noc_pkg.sv \
+  rtl/back/rr_arbiter.sv \
+  rtl/front/input_fifo.sv \
+  rtl/front/route_unit.sv \
+  rtl/front/input_port.sv \
+  rtl/front/vc_allocator.sv \
+  rtl/back/switch_allocator.sv \
+  rtl/back/crossbar.sv \
+  rtl/back/output_unit.sv \
+  rtl/back/router_top.sv                 ;# same RTL order as tb/tests/tb_router_top.f
+[-- (VERI-1482)] Analyzing Verilog file '<tool-install>/jasper/lib/verilog/packages/std/std.sv' into library 'std'
+[-- (VERI-1482)] Analyzing Verilog file 'rtl/pkg/noc_pkg.sv'
+[-- (VERI-1482)] Analyzing Verilog file 'rtl/back/rr_arbiter.sv'
+[-- (VERI-1482)] Analyzing Verilog file 'rtl/front/input_fifo.sv'
+[-- (VERI-1482)] Analyzing Verilog file 'rtl/front/route_unit.sv'
+[-- (VERI-1482)] Analyzing Verilog file 'rtl/front/input_port.sv'
+[-- (VERI-1482)] Analyzing Verilog file 'rtl/front/vc_allocator.sv'
+[-- (VERI-1482)] Analyzing Verilog file 'rtl/back/switch_allocator.sv'
+[-- (VERI-1482)] Analyzing Verilog file 'rtl/back/crossbar.sv'
+[-- (VERI-1482)] Analyzing Verilog file 'rtl/back/output_unit.sv'
+[-- (VERI-1482)] Analyzing Verilog file 'rtl/back/router_top.sv'
+% elaborate -top router_top
+INFO (ISW003): Top module name is "router_top".
+INFO (INL208): Elaboration synthesis summary:
+  Number of synthesized netlists          16 (1 packages)
+  Single run mode                         On
+  Pipeline                                On (15 pipelined netlists)
+  Late hierarchical reference connection  On
+  Number of analyzed Verilog modules      10 (10 synthesized)
+  Number of analyzed VHDL entities        0 (0 synthesized)
+[<embedded>] % puts "KIT: ANALYZE_ALL OK (10 files, router_top elaborated)"
+KIT: ANALYZE_ALL OK (10 files, router_top elaborated)
+INFO (IPL016): Exiting the analysis session with status 0.
