@@ -1,17 +1,17 @@
 # NoC router interface specification — spec-v1 candidate
 
-Owner: Sachin (V1). Revision: 25 December 2026 (section 0 implementation status refreshed to `main` at `95215e5`; signal-level contract unchanged since 4 November). Status: **candidate for spec-v1 sign-off — not frozen until all four lines below name one commit.**
+Owner: Sachin (V1). Revision: 28 December 2026 (section 0 implementation status refreshed to `main` at `911286f`; signal-level contract unchanged since 4 November). Status: **candidate for spec-v1 sign-off — not frozen until all four lines below name one commit.**
 
 This contract covers the five-port wormhole router, its links, internal front/back boundary, and testbench connections. It is a specification, not executable RTL. Use this filename, `docs/INTERFACE.md`; an additional `interface.spec` file would duplicate the source of truth.
 
 ## 0. Authority and decisions requiring sign-off
 
-Scope of review: this document against the repository state on `main` at `95215e5` (PRs up to #60 merged). It cites no file outside `main`. On `main` today:
+Scope of review: this document against the repository state on `main` at `911286f` (PRs up to #63 merged). It cites no file outside `main`. On `main` today:
 
 | Section | Implemented by | PR |
 |---|---|---|
 | 1-2 parameters, types, flit layout | `rtl/pkg/noc_pkg.sv`, `tb/tests/tb_noc_pkg.sv` | #14 |
-| 6 FIFO contract | `rtl/front/input_fifo.sv`, `tb/tests/tb_fifo.sv`, `tb_fifo_bad_depth`, `tb/sva/fifo_sva.sv` (P01-P06) | #13, #17, #37 |
+| 6 FIFO contract | `rtl/front/input_fifo.sv`, `tb/tests/tb_fifo.sv`, `tb_fifo_bad_depth`, `tb/sva/fifo_sva.sv` (P01-P06, A14) | #13, #17, #37, #63 |
 | 3 XY routing (T11 `route_credit` input reserved, unused by XY) | `rtl/front/route_unit.sv`, `tb/tests/tb_route.sv` | #36 |
 | 4/5 input port, per-VC state, credit return | `rtl/front/input_port.sv`, `tb_input_port{,_1vc,_3vc,_4vc,_acceptance,_backpressure,_multivc}` | #41-#46 |
 | T9 VC ownership | `rtl/front/vc_allocator.sv`, `tb_vc_allocator{,_3vc,_4vc}` | #39 |
