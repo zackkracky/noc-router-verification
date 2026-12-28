@@ -14,8 +14,8 @@ Injected mutants are **not** here. They live in `docs/RESULTS.md` R2, because a 
 | PM-002 | `t_fifo` checked `credit_out` one cycle late and passed PM-001 | S2 | P1 | C1 | `t_fifo` (test of `input_fifo`) | FIXED | SVA-SIM | 2026-10-14 | — | [PM-002](bugs/PM-002.md) |
 | TP-001 | `input logic` illegal under `default_nettype none` | S4 | P1 | C7 | 5 files | FIXED | COMPILE | 2026-10-28 | — | [TP-001](bugs/TP-001.md) |
 | PM-003 | every checker seeded from its `SEED` parameter alone, so the seeded regression ran one stimulus five times | S3 | P1 | C7 | `tb_crossbar`, `tb_output_unit` | FIXED | REVIEW | 2026-11-03 | — | [PM-003](bugs/PM-003.md) |
-| TP-003 | every make target stops at `Makefile:17` on GNU make 4.2.1 | S4 | P1 | C7 | `Makefile` | FIXED | COMPILE | 2026-12-16 | — | [TP-003](bugs/TP-003.md) |
-| TP-004 | `tb_crossbar` fails to compile on Xcelium (`*E,AUTOSI`) | S4 | P1 | C7 | `tb_crossbar` | FIXED | COMPILE | 2026-12-16 | — | [TP-004](bugs/TP-004.md) |
+| TP-003 | every make target stops at `Makefile:17` on GNU make 4.2.1 | S4 | P1 | C7 | `Makefile` | CLOSED | COMPILE | 2026-12-16 | 2026-12-28 | [TP-003](bugs/TP-003.md) |
+| TP-004 | `tb_crossbar` fails to compile on Xcelium (`*E,AUTOSI`) | S4 | P1 | C7 | `tb_crossbar` | CLOSED | COMPILE | 2026-12-16 | 2026-12-28 | [TP-004](bugs/TP-004.md) |
 
 ID prefixes: `B-nnn` a defect found in RTL already merged to `main`; `PM-nnn` caught on a branch before merge; `TP-nnn` a cross-tool portability finding with no functional symptom. Only `B-nnn` counts toward the Phase 2 exit floor. The prefix is part of the citation and never changes after the record is pushed — reclassification changes the `counts toward exit` field in the record, not the ID.
 
@@ -23,10 +23,10 @@ ID prefixes: `B-nnn` a defect found in RTL already merged to `main`; `PM-nnn` ca
 
 Counts are from the index and are recomputed when a row changes, not estimated.
 
-| Measure | Value as of 2026-12-17 |
+| Measure | Value as of 2026-12-28 |
 |---|---|
 | Counted bugs (`B-nnn`) in merged RTL | **0** — floor is 2 by 2027-02-28 |
-| Open (not CLOSED) | 5 (PM-002 awaiting verifier sign-off; TP-001 clean `analyze` on 2026-12-16 (Q-008), awaiting verifier sign-off; PM-003 awaiting a catching check, see below; TP-003 and TP-004 awaiting merge and verifier) |
+| Open (not CLOSED) | 3 (PM-002 awaiting verifier sign-off; TP-001 clean `analyze` on 2026-12-16 (Q-008), awaiting verifier sign-off; PM-003 awaiting a catching check, see below) |
 | Pre-merge catches | 3 (PM-001 and PM-002 are one event; PM-003 is a second) |
 | Portability findings | 3 |
 | Reopened | 0 |
