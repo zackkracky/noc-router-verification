@@ -65,7 +65,7 @@ How to quote a row: "Fmax: median X MHz (min Y, max Z) over 10 place-and-route r
 - **VC count sets the speed.** Each extra VC lowers Fmax, and no ranges overlap. Buffer depth makes no difference that these runs can show.
 - **The limit is the VC allocator, in all 100 runs.** In 99 of them the path starts at an input FIFO (the other starts at a credit counter): in one cycle it reads the flit type, forms a VC request, passes one chained arbiter per VC and ends at `busy_q`, which marks an output VC as taken. Each extra VC makes the chain longer. Most of the delay is wire.
 - **A router in a mesh is slower than a router alone.** The ranges do not overlap, but only just. The links between routers are not the limit: the worst path stays inside one router.
-- **FF counts vary because place-and-route copies FIFO read pointers** to shorten that path. In the depth 4 runs the counts straight after synthesis are 625, 805 and 965, which is what the RTL declares plus the second read pointer described below.
+- **FF counts vary because place-and-route copies FIFO read pointers** to shorten that path. In the depth 4 runs the counts straight after synthesis are 625, 805 and 965, exactly the registers the RTL declares (Yosys counts a second read pointer, see below).
 
 ### Method
 
