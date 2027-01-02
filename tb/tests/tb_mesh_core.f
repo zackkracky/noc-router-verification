@@ -1,0 +1,13 @@
+rtl/pkg/noc_pkg.sv
+rtl/back/rr_arbiter.sv
+rtl/front/input_fifo.sv
+rtl/front/route_unit.sv
+rtl/front/input_port.sv
+rtl/front/vc_allocator.sv
+rtl/back/switch_allocator.sv
+rtl/back/crossbar.sv
+rtl/back/output_unit.sv
+rtl/back/router_top.sv
+fpga/mesh_endpoint.sv
+fpga/mesh_core.sv
+tb/tests/tb_mesh_core.sv

@@ -95,6 +95,8 @@ These are pilot measurements, not the paper's matrix. The paper's 37 mutants in 
 | D-002 | 2026-11-03 | `switch_allocator` allocation efficiency (grants / maximum bipartite matching), `NUM_VCS` 1/2/3/4 | 1.0000 / 0.9136 / 0.8345 / 0.7795 | `08c0fdf` | `make sim TEST=tb_switch_allocator SEED=1` |
 | D-003 | 2026-11-03 | `rr_arbiter` max wait under a held request, `N` = 1,2,3,4,5,8 | `N-1` in every case (bound tight) | `edce4cc` | `make sim TEST=tb_rr_arbiter SEED=1` |
 | D-004 | 2026-12-26 | `router_top` area at (3,3), Yosys 0.71+140 `synth_xilinx -family xc7`, `NUM_VCS` 2/3/4 at `BUFFER_DEPTH` 4 | 3803 / 5156 / 7907 LUT, 645 / 835 / 1005 FF, 0 BRAM; all 9 points in `fpga/results.csv`. Synthesis only, no timing | `95215e5` RTL + `fpga/` from the PR that adds this row | `python3 fpga/sweep.py` |
+| D-005 | 2027-01-02 | `router_top` at (3,3) post-route Fmax, Vivado 2026.1, xc7z020clg484-1, `NUM_VCS` 2/3/4 at `BUFFER_DEPTH` 4, median (min-max) of 10 placement directives | 81.3 (78.8-83.0) / 54.8 (53.5-55.2) / 43.5 (42.4-44.2) MHz; all 9 points in `fpga/README.md`. Static timing, out of context, no board | `7ff4d15` RTL + `fpga/` from the PR that adds this row | `python3 fpga/pnr.py` |
+| D-006 | 2027-01-02 | 3x3 mesh of the default router, same flow, MMCM clock with jitter, links timed | 75.9 (73.5-77.5) MHz, median 28098 LUT including 21 traffic endpoints. Static timing, no board | as D-005 | `python3 fpga/pnr.py --only mesh3:2:4` |
  
 `D-001` is **measured, not proven**, and tight only at `NUM_VCS <= 2`. Any paper sentence about the bound says "measured"; the proof is formal work in Phase 2.
  
