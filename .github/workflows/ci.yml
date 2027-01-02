@@ -49,6 +49,9 @@ jobs:
       - name: fpga/README.md matches fpga/runs.csv
         run: python3 fpga/report.py --check
 
+      - name: Seed plumbing (TP-002)
+        run: make seedcheck
+
       - name: Job summary
         if: always()
         run: |

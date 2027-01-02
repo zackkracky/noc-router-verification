@@ -14,6 +14,7 @@ Injected mutants are **not** here. They live in `docs/RESULTS.md` R2, because a 
 | PM-002 | `t_fifo` checked `credit_out` one cycle late and passed PM-001 | S2 | P1 | C1 | `t_fifo` (test of `input_fifo`) | FIXED | SVA-SIM | 2026-10-14 | — | [PM-002](bugs/PM-002.md) |
 | TP-001 | `input logic` illegal under `default_nettype none` | S4 | P1 | C7 | 5 files | FIXED | COMPILE | 2026-10-28 | — | [TP-001](bugs/TP-001.md) |
 | PM-003 | every checker seeded from its `SEED` parameter alone, so the seeded regression ran one stimulus five times | S3 | P1 | C7 | `tb_crossbar`, `tb_output_unit` | FIXED | REVIEW | 2026-11-03 | — | [PM-003](bugs/PM-003.md) |
+| TP-002 | xrun runs never received `+seed=N`; four self-seeding tests replayed seed 1 on every Xcelium seed | S3 | P1 | C7 | `Makefile`, 4 tests | FIXED | REVIEW | 2026-12-04 | — | [TP-002](bugs/TP-002.md) |
 | TP-003 | every make target stops at `Makefile:17` on GNU make 4.2.1 | S4 | P1 | C7 | `Makefile` | CLOSED | COMPILE | 2026-12-16 | 2026-12-28 | [TP-003](bugs/TP-003.md) |
 | TP-004 | `tb_crossbar` fails to compile on Xcelium (`*E,AUTOSI`) | S4 | P1 | C7 | `tb_crossbar` | CLOSED | COMPILE | 2026-12-16 | 2026-12-28 | [TP-004](bugs/TP-004.md) |
 
@@ -26,9 +27,9 @@ Counts are from the index and are recomputed when a row changes, not estimated.
 | Measure | Value as of 2026-12-28 |
 |---|---|
 | Counted bugs (`B-nnn`) in merged RTL | **0** — floor is 2 by 2027-02-28 |
-| Open (not CLOSED) | 3 (PM-002 awaiting verifier sign-off; TP-001 clean `analyze` on 2026-12-16 (Q-008), awaiting verifier sign-off; PM-003 awaiting a catching check, see below) |
+| Open (not CLOSED) | 4 (PM-002 awaiting verifier sign-off; TP-001 clean `analyze` on 2026-12-16 (Q-008), awaiting verifier sign-off; PM-003 awaiting a catching check, see below; TP-002 awaiting an xrun `make seedcheck`) |
 | Pre-merge catches | 3 (PM-001 and PM-002 are one event; PM-003 is a second) |
-| Portability findings | 3 |
+| Portability findings | 4 |
 | Reopened | 0 |
 | Records with no catching check | 1 (PM-003 — a seed defect produces no failing run; rule 3 below cannot be met without a new check) |
 | Escapes — defects that passed an existing check | 1 (PM-001, passed its own unit test) |
@@ -39,7 +40,7 @@ By detection technique — the column dimension of the paper's matrix:
 |---|---|
 | SVA-SIM | 2 |
 | COMPILE | 3 |
-| REVIEW | 1 |
+| REVIEW | 2 |
 | DIRECTED, CR, FORMAL, LINT, COV-HOLE | 0 |
 
 Discovery by week. A project with no bug curve has no convergence evidence, so this starts now rather than in March:
@@ -49,7 +50,8 @@ Discovery by week. A project with no bug curve has no convergence evidence, so t
 | 2026-10-12 | 2 | 1 | 1 |
 | 2026-10-26 | 1 | 0 | 2 |
 | 2026-11-02 | 1 | 0 | 3 |
-| 2026-12-14 | 2 | 0 | 5 |
+| 2026-11-30 | 1 | 0 | 4 |
+| 2026-12-14 | 2 | 0 | 6 |
 
 PM-003 is the one record that does not satisfy rule 3. A seed defect produces no failing run, so no
 catching check can be written that fails on the pre-fix source; the manual two-seed probe in the

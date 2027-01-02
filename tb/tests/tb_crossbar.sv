@@ -58,7 +58,8 @@ module xb_chk
     int src [NUM_PORTS];
     done = 1'b0; errs = 0; checks = 0;
     xbar_sel = '0; xb_flit = '0; xb_vc = '0;
-    if (!$value$plusargs("seed=%d", seed_v)) seed_v = 1;
+    if (!$value$plusargs("seed=%d", seed_v)) $fatal(1, "no +seed=N: run via make sim, which passes it to every simulator");//TP-002: no silent default
+    $display("effective seed=%0d", seed_v);//make sim checks this equals SEED
     seed_r = int'(seed_v * 1000 + SEED);//runtime seed x per-instance offset, as tb_switch_allocator
     void'($urandom(seed_r));
     wait (start);

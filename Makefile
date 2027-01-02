@@ -40,7 +40,7 @@ endif
 TESTS ?= $(filter-out tb_fifo_bad_depth,$(sort $(basename $(notdir $(wildcard tb/tests/*.f)))))
 SEEDS ?= 1
 
-.PHONY: help check-sources lint lint-rtl build sim run waves check neg regress mutate cov formal clean
+.PHONY: help check-sources lint lint-rtl build sim run seedcheck waves check neg regress mutate cov formal clean
 
 help:
 	@echo "make lint     TEST=tb_noc_pkg                Verilator -Wall, warnings fatal"
@@ -53,6 +53,7 @@ help:
 	@echo "make sim      TEST=tb_fifo_link XRFLAGS=+define+FLIT_IF_CLOCKING   extra tool flags (VLFLAGS= for verilator)"
 	@echo "make check    SEEDS=\"1 2 3\"                lint + sim every tb/tests/*.f, summary in logs/summary.txt (CI runs this)"
 	@echo "make neg                                  Verilator expected-fail framing and invalid-VC tests"
+	@echo "make seedcheck SIM=xcelium                 +seed= and the simulator seed both reach the run (CI: verilator)"
 	@echo "make regress  SEEDS=\"1 2 3\"                every tb/tests/*.f x seed, summary in logs/regress.log"
 	@echo "make mutate   SEEDS=\"1 2 3\" JOBS=4          scripts/mutants/*.toml, report in logs/mutate/summary.md"
 	@echo "make cov | formal                          Phase 2"
@@ -80,13 +81,28 @@ endif
 
 sim: build
 ifeq ($(SIM),xcelium)
-	$(XR) -R -l $(LOG) $(PLUS)
+	$(XR) -R -l $(LOG) +seed=$(SEED) $(PLUS)
 else
 	$(BUILD)/sim +seed=$(SEED) +verilator+seed+$(SEED) +verilator+rand+reset+2 $(PLUS) | tee $(LOG)
 endif
 	@grep -qx "TEST PASSED" $(LOG) || { echo "FAIL: $(TEST) did not print TEST PASSED"; exit 1; }
+	@bad=$$(grep -o 'effective seed=[0-9]*' $(LOG) | grep -cvx 'effective seed=$(SEED)' || true); \
+	 test "$$bad" = 0 || { echo "FAIL: $(TEST): $$bad checker(s) ran a seed other than SEED=$(SEED) (TP-002)"; exit 1; }
 
 run: sim
+
+# TP-002 catching check: tb_seed at SEED=1 and 2. sim already checks +seed= arrived; here the
+# simulator seed (-svseed / +verilator+seed) must also change the first unseeded $urandom.
+seedcheck:
+	@for s in 1 2; do \
+	  $(MAKE) --no-print-directory sim TEST=tb_seed SEED=$$s SIM=$(SIM) >/dev/null 2>&1 || \
+	    { echo "FAIL seedcheck ($(SIM)): make sim TEST=tb_seed SEED=$$s, see $(LOGDIR)/tb_seed_s$${s}_$(SIM).log"; exit 1; }; \
+	done; \
+	a=$$(grep -m1 -o 'urandom0=[0-9a-f]*' $(LOGDIR)/tb_seed_s1_$(SIM).log); \
+	b=$$(grep -m1 -o 'urandom0=[0-9a-f]*' $(LOGDIR)/tb_seed_s2_$(SIM).log); \
+	test -n "$$a" && test -n "$$b" || { echo "FAIL seedcheck ($(SIM)): no urandom0= line"; exit 1; }; \
+	test "$$a" != "$$b" || { echo "FAIL seedcheck ($(SIM)): SEED=1 and SEED=2 both gave $$a, simulator seed not applied"; exit 1; }; \
+	echo "seedcheck PASS ($(SIM)): +seed= reaches the TB; simulator seed moves urandom ($$a vs $$b)"
 
 # Keep a separate summary so positive and expected-fail results cannot mask each other.
 neg:

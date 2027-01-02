@@ -78,7 +78,8 @@ module ou_chk
     rst_n = 1'b0; issue = 1'b0; issue_flit = '0; issue_vc = '0;
     out_credit_valid = 1'b0; out_credit_vc = '0;
     foreach (m_cnt[v]) m_cnt[v] = BD;
-    if (!$value$plusargs("seed=%d", seed_v)) seed_v = 1;
+    if (!$value$plusargs("seed=%d", seed_v)) $fatal(1, "no +seed=N: run via make sim, which passes it to every simulator");//TP-002: no silent default
+    $display("effective seed=%0d", seed_v);//make sim checks this equals SEED
     seed_r = int'(seed_v * 1000 + SEED);//runtime seed x per-instance offset, as tb_switch_allocator
     void'($urandom(seed_r));
 
