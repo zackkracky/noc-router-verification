@@ -8,18 +8,18 @@ Post-route area and Fmax from Vivado for 9 router configurations and a 3x3 mesh,
 
 Vivado 2026.1, xc7z020clg484-1, post-route, register-to-register, slow corner. Each row is 10 runs, one per placement directive.
 
-| design | VCs | depth | median Fmax (MHz) | min | max | LUT median (range) | FF median (range) | BRAM36 | runs | failed attempts |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| router | 2 | 2 | **82.9** | 80.6 | 84.8 | 2978 (2968-3008) | 586 (585-587) | 0 | 10/10 | 0 |
-| router | 2 | 4 | **81.3** | 78.8 | 83.0 | 3088 (3080-3125) | 632 (630-634) | 0 | 10/10 | 0 |
-| router | 2 | 8 | **80.9** | 76.7 | 82.8 | 3094 (3079-3113) | 674 (671-676) | 0 | 10/10 | 0 |
-| router | 3 | 2 | **55.0** | 53.2 | 55.8 | 5081 (5050-5125) | 746 (745-748) | 0 | 10/10 | 0 |
-| router | 3 | 4 | **54.8** | 53.5 | 55.2 | 5214 (5176-5241) | 813 (809-819) | 0 | 10/10 | 0 |
-| router | 3 | 8 | **53.9** | 52.8 | 55.5 | 5223 (5187-5265) | 874 (871-881) | 0 | 10/10 | 0 |
-| router | 4 | 2 | **42.8** | 42.1 | 43.4 | 8284 (8270-8416) | 886 (885-895) | 0 | 10/10 | 0 |
-| router | 4 | 4 | **43.5** | 42.4 | 44.2 | 8383 (8359-8509) | 972 (968-976) | 0 | 10/10 | 0 |
-| router | 4 | 8 | **42.8** | 42.4 | 44.5 | 8489 (8443-8572) | 1053 (1048-1057) | 0 | 10/10 | 0 |
-| 3x3 mesh | 2 | 4 | **75.9** | 73.5 | 77.5 | 28098 (27994-28219) | 8780 (8780-8780) | 0 | 10/10 | 0 |
+| design | VCs | depth | median Fmax (MHz) | min | max | LUT median (range) | of chip | slices (of chip) | FF median (range) | BRAM36 | runs | failed attempts |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| router | 2 | 2 | **82.9** | 80.6 | 84.8 | 2978 (2968-3008) | 5.6% | 833 (6.3%) | 586 (585-587) | 0 | 10/10 | 0 |
+| router | 2 | 4 | **81.3** | 78.8 | 83.0 | 3088 (3080-3125) | 5.8% | 852 (6.4%) | 632 (630-634) | 0 | 10/10 | 0 |
+| router | 2 | 8 | **80.9** | 76.7 | 82.8 | 3094 (3079-3113) | 5.8% | 876 (6.6%) | 674 (671-676) | 0 | 10/10 | 0 |
+| router | 3 | 2 | **55.0** | 53.2 | 55.8 | 5081 (5050-5125) | 9.6% | 1372 (10.3%) | 746 (745-748) | 0 | 10/10 | 0 |
+| router | 3 | 4 | **54.8** | 53.5 | 55.2 | 5214 (5176-5241) | 9.8% | 1406 (10.6%) | 813 (809-819) | 0 | 10/10 | 0 |
+| router | 3 | 8 | **53.9** | 52.8 | 55.5 | 5223 (5187-5265) | 9.8% | 1418 (10.7%) | 874 (871-881) | 0 | 10/10 | 0 |
+| router | 4 | 2 | **42.8** | 42.1 | 43.4 | 8284 (8270-8416) | 15.6% | 2224 (16.7%) | 886 (885-895) | 0 | 10/10 | 0 |
+| router | 4 | 4 | **43.5** | 42.4 | 44.2 | 8383 (8359-8509) | 15.8% | 2250 (16.9%) | 972 (968-976) | 0 | 10/10 | 0 |
+| router | 4 | 8 | **42.8** | 42.4 | 44.5 | 8489 (8443-8572) | 16.0% | 2295 (17.3%) | 1053 (1048-1057) | 0 | 10/10 | 0 |
+| 3x3 mesh | 2 | 4 | **75.9** | 73.5 | 77.5 | 28098 (27994-28219) | 52.8% | 7676 (57.7%) | 8780 (8780-8780) | 0 | 10/10 | 0 |
 
 Critical path of the median run, and how many of the runs agree:
 
@@ -127,9 +127,37 @@ LUT is LUT1-LUT6 and inverter cells plus 4 LUTs per `RAM32M`. LUT pairs that cou
 
 What these counts show:
 
-- `NUM_VCS` sets the cost. Going from 2 to 4 VCs takes 2.08x to 2.35x the Yosys LUTs. The Vivado growth is different, see above.
+- `NUM_VCS` sets the cost. From 2 to 4 VCs the Yosys LUTs grow about 2x to 2.5x; the exact factor is noise, see below. Quote the Vivado growth, 2.7x to 2.8x (median LUT over 10 runs, same depth).
 - `BUFFER_DEPTH` barely matters. The FIFOs map to LUTRAM, and a `RAM32M` is 32 words deep, so depths 2, 4 and 8 use the same LUTRAM. This is also why BRAM is 0.
-- LUT count is not monotonic in depth (2 VCs: 3643, 3803, 3391). Logic mapping is heuristic, so small differences between depths are not a trend.
+- LUT count is not monotonic in depth (2 VCs: 3643, 3803, 3391). That is mapping noise, not a trend, see below.
+
+### Mapping noise
+
+Moving the router to another interior position changes little more than the constants in the route comparison, so the LUT count should hardly move. Over 6 positions, (3,3), (1,1), (2,5), (4,4), (5,2) and (6,6), one synthesis each:
+
+| NUM_VCS | depth 2 | depth 4 | depth 8 |
+| ---: | ---: | ---: | ---: |
+| 2 | 3643-3893 (7%) | 3141-3803 (21%) | 3391-3716 (10%) |
+| 4 | 7557-7696 (2%) | 7761-7912 (2%) | 7924-8008 (1%) |
+
+At 2 VCs the spread is larger than the difference between depths. Across these points, 4 VCs cost 1.97x to 2.49x the LUTs of 2 VCs at the same position and depth.
+
+### Scaling study
+
+1 to 6 VCs at depths 2, 4, 8, 16 and 32, position (3,3). `docs/INTERFACE.md` supports only 2-4 VCs and depths 2, 4 and 8; the other points are synthesised but not verified.
+
+| NUM_VCS | LUT over all depths | of which LUTRAM | FF, depth 2 to 32 |
+| ---: | ---: | ---: | ---: |
+| 1 | 1416-1570 | 220 | 445-545 |
+| 2 | 3166-3803 | 440 | 595-795 |
+| 3 | 5156-5716 | 660 | 760-1060 |
+| 4 | 7663-7988 | 880 | 905-1305 |
+| 5 | 11045-11282 | 1100 | 1105-1605 |
+| 6 | 14953-15609 | 1320 | 1245-1845 |
+
+LUTs grow faster than the VC count: each extra VC adds an arbiter per output port and widens all of them. Depth costs only pointer and counter bits up to 32, the size of one `RAM32M`.
+
+Both tables come from `scaling.csv`: `sweep.py --vcs 1 2 3 4 5 6 --depth 2 4 8 16 32 --csv FILE`, and `sweep.py --vcs 2 4 --x X --y Y --csv FILE` per position.
 
 ### Router position changes the area
 
