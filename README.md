@@ -82,7 +82,7 @@ Filelist: `tb/tests/<TEST>.f` if present, else `filelist.f`; `FILELIST=` overrid
 | `tb/sva/` | `PLAN.md`, `<block>_sva.sv` per block, `bind_all.sv` (the only place SVA attaches) |
 | `formal/` | JasperGold Tcl per block; `fifo.tcl` first |
 | `scripts/` | `regress.sh` (#47); `cov_merge.py`, `mutate.py` in Phase 2 |
-| `fpga/` | Yosys synthesis sweep of `router_top`: LUT, FF and BRAM for 9 configurations ([`fpga/README.md`](fpga/README.md)) |
+| `fpga/` | Vivado place-and-route of 9 `router_top` configurations and a 3x3 mesh: Fmax, area, critical path; Yosys synthesis sweep ([`fpga/README.md`](fpga/README.md), [`fpga/ISSUES.md`](fpga/ISSUES.md)) |
 | `docs/` | see Documents |
 
 `tb/cov/` and `docs/paper/` arrive with their first file. `LICENSE` changes need all four owners.

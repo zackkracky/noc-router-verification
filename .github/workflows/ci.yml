@@ -46,6 +46,9 @@ jobs:
       - name: Expected-fail link tests
         run: make neg
 
+      - name: fpga/README.md matches fpga/runs.csv
+        run: python3 fpga/report.py --check
+
       - name: Job summary
         if: always()
         run: |
