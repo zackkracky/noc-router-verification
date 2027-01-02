@@ -22,7 +22,7 @@ DIRECTIVES = ["Default", "Explore", "EarlyBlockPlacement", "ExtraNetDelay_high",
 CONFIGS = [("router", v, d) for d in (4, 2, 8) for v in (2, 3, 4)]
 CONFIGS.insert(3, ("mesh3", 2, 4))  # most useful results first
 FIELDS = ["design", "num_vcs", "buffer_depth", "directive", "status", "period_ns", "wns_ns", "whs_ns", "fmax_mhz", "lut",
-          "ff", "bram36", "levels", "logic_ns", "route_ns", "start", "end", "critical_warnings", "vivado", "inputs",
+          "slices", "ff", "bram36", "levels", "logic_ns", "route_ns", "start", "end", "critical_warnings", "vivado", "inputs",
           "date", "note"]
 
 
@@ -71,7 +71,7 @@ def parse(t):
     def used(name):
         return float(grab(rf"^\|\s*{name}\*?\s*\|\s*([\d.]+)\s*\|", util, name)[0])
     return {"status": "OK", "period_ns": period, "wns_ns": wns, "whs_ns": whs, "fmax_mhz": round(1000 / (period - wns), 2),
-            "lut": int(used("Slice LUTs")), "ff": int(used("Slice Registers")), "bram36": used("Block RAM Tile"),
+            "lut": int(used("Slice LUTs")), "slices": int(used("Slice")), "ff": int(used("Slice Registers")), "bram36": used("Block RAM Tile"),
             "levels": path["LOGIC_LEVELS"], "logic_ns": path["DATAPATH_LOGIC_DELAY"], "route_ns": path["DATAPATH_NET_DELAY"],
             "start": path["STARTPOINT_PIN"], "end": path["ENDPOINT_PIN"], "critical_warnings": path["CRITICAL_WARNINGS"]}
 

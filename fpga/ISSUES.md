@@ -24,6 +24,7 @@ Mistakes made while producing the FPGA numbers, and what is still not verified. 
 | C-01 | "Going from 2 to 4 VCs roughly doubles the LUTs" | true of the Yosys counts only. In Vivado it is 2.7x to 2.8x (median LUT, same depth) |
 | C-02 | "a packed design may use fewer" LUTs than Yosys reports | only at 2 VCs (9% to 19% fewer) and at 3 VCs, depth 2 (11% fewer). At 3 VCs, depth 4 and 8 the two agree within 1%, and at 4 VCs Vivado uses 6% to 8% more |
 | C-03 | the netlist simulation was a one-off and not in the repo | `netlist_sim.sh` runs it on the Vivado netlists |
+| C-04 | 2 to 4 VCs costs "2.08x to 2.35x" in Yosys LUTs (also in #69) | from single runs. Over 6 router positions it is 1.97x to 2.49x, and at 2 VCs, depth 4 the count alone moves by 21% |
 
 ## Open limits
 
