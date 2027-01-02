@@ -35,6 +35,7 @@ Injected mutants only. Real defects live in `docs/BUG_LOG.md` and `docs/bugs/`; 
 | M-003 | 2026-10-14 | `input_fifo` (SVA-only, TB checks non-fatal) | 9 injected, 2 equivalent, 7 non-equivalent | 4/7 | P06 (registered `credit_out`), P04 (no-increment), P05 (no-decrement), P01/P02 (`full` at DEPTH-1) | `3ea9243` | `make build TEST=tb_fifo` then `obj_tb_fifo/sim +sva_only` |
 | M-004 | 2026-11-04 | `crossbar` | 5 injected, 0 equivalent | 5/5 | `tb_crossbar` reference checks at four (FLIT_WIDTH, NUM_VCS) points | `b2be922` | `make sim TEST=tb_crossbar SEED=1` per mutant |
 | M-005 | 2026-11-04 | `output_unit` | 7 injected, 0 equivalent | 7/7 | `tb_output_unit` exact-count model at four (F,V,D) points | `b2be922` | `make sim TEST=tb_output_unit SEED=1` per mutant |
+| M-006 | 2027-01-02 | `router_top`, credit gate in `output_unit`: `ocredit_avail[v] = (ocredit_count[v] != '0);` replaced by `ocredit_avail[v] = 1'b1;` | 1 injected at 4 (V,D) points: 2/2, 2/4, 2/8, 4/8 | 1/1, seeds 1-10 at every point | `tb_router_top` downstream overflow check, added with T3. Before this change `tb_router_top` passed on the mutant in all 40 runs | the PR that adds this row | `make sim TEST=tb_router_top SEED=1..10` per mutant and point |
  
 `M-001` note: the no-wrap mutant (`ptr_q <= grant_idx + 1` without the `N-1` check) is **equivalent at the ports** and is excluded from the denominator; only an internal `ptr_q < N` property distinguishes it (R03).
  

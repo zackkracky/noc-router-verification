@@ -1,4 +1,4 @@
-//tb_router_top: router_top at (3,3); T1 one packet on each of the 20 port pairs + nominal HEAD latency, T2 all five inputs contending with random packets and credit delays; scoreboard V08
+//tb_router_top: router_top at (3,3); T1 one packet on each of the 20 port pairs + nominal HEAD latency, T2 all five inputs contending with random packets and credit delays, T3 slow credits until outputs run out; scoreboard V08
 `timescale 1ns/1ps
 `default_nettype none
 
@@ -14,7 +14,8 @@ module tb_router_top #(
     localparam int unsigned XC = 3, YC = 3;
     localparam int unsigned HEAD_LAT   = 5;                                    //s7.1: driven before E0, output register loaded at E4
     localparam int unsigned T2_PKTS    = 12;                                   //packets per input in T2
-    localparam int unsigned MAX_CRD_DLY = 3;                                   //downstream credit return delay 0..3 cycles
+    localparam int unsigned T2_CRD_DLY = 3;                                    //downstream credit return delay 0..3 cycles
+    localparam int unsigned T3_CRD_DLY = 40;                                   //slow enough to use up 8 credits
 
     typedef logic [FLIT_WIDTH-1:0] flit_t;
     typedef flit_t pkt_q_t[$];
@@ -52,6 +53,9 @@ module tb_router_top #(
     int unsigned crd_wr  [NUM_PORTS], crd_rd [NUM_PORTS];
     int unsigned rx_flits = 0, first_head_cyc = 0, first_inj_cyc = 0;
     bit          random_delay = 1'b0;
+    int unsigned max_crd_dly = T2_CRD_DLY;
+    int          owed [NUM_PORTS][NUM_VCS];                                  //flits sent downstream, credit not yet returned
+    int unsigned dry_hits = 0;                                               //times an output VC used its last credit
 
     function automatic flit_t mk(input ftype_e ft, input logic [COORD_W-1:0] dx, dy,
                                  input logic [PKT_ID_W-1:0] id, input logic [FLIT_IDX_W-1:0] idx);
@@ -103,8 +107,11 @@ module tb_router_top #(
             if (out_flit_valid[o]) begin
                 if (rx_flits == 0) first_head_cyc = cyc;
                 rx_flits++;
+                owed[o][out_flit_vc[o]]++;
+                if (owed[o][out_flit_vc[o]] > int'(BUFFER_DEPTH)) $fatal(1, "output %0d VC%0d: flit sent without credit", o, out_flit_vc[o]);
+                if (owed[o][out_flit_vc[o]] == int'(BUFFER_DEPTH)) dry_hits++;
                 sb.check_egress_flit(cyc, port_e'(o), out_flit_vc[o], out_flit[o]);
-                crd_due[o][crd_wr[o] % RB] = cyc + 1 + (random_delay ? $urandom_range(0, MAX_CRD_DLY) : 0);
+                crd_due[o][crd_wr[o] % RB] = cyc + 1 + (random_delay ? $urandom_range(0, max_crd_dly) : 0);
                 crd_vc[o][crd_wr[o] % RB]  = int'(out_flit_vc[o]);
                 crd_wr[o]++;
             end
@@ -112,6 +119,7 @@ module tb_router_top #(
             if (crd_rd[o] != crd_wr[o] && crd_due[o][crd_rd[o] % RB] <= cyc) begin
                 out_credit_valid[o] = 1'b1;
                 out_credit_vc[o]    = VC_W'(crd_vc[o][crd_rd[o] % RB]);
+                owed[o][crd_vc[o][crd_rd[o] % RB]]--;
                 crd_rd[o]++;
             end
         end
@@ -150,11 +158,21 @@ module tb_router_top #(
     int id = 0;
     bit ok;
 
+    task automatic queue_random();                                             //T2_PKTS per input, random outputs (no same-port), lengths 1..8, random VCs
+        for (int k = 0; k < int'(T2_PKTS); k++)
+            for (int p = 0; p < int'(NUM_PORTS); p++) begin
+                int o;
+                do o = $urandom_range(0, NUM_PORTS - 1); while (o == p);
+                queue_pkt(port_e'(p), mk_pkt(port_e'(o), $urandom_range(1, 8), PKT_ID_W'(id)), $urandom_range(0, NUM_VCS - 1));
+                id++;
+            end
+    endtask
+
     initial begin
         in_flit = '0; in_flit_valid = '0; in_flit_vc = '0; out_credit_valid = '0; out_credit_vc = '0;
         for (int p = 0; p < int'(NUM_PORTS); p++) begin
             tx_wr[p] = 0; tx_rd[p] = 0; crd_wr[p] = 0; crd_rd[p] = 0;
-            for (int v = 0; v < int'(NUM_VCS); v++) up_crd[p][v] = int'(BUFFER_DEPTH);
+            for (int v = 0; v < int'(NUM_VCS); v++) begin up_crd[p][v] = int'(BUFFER_DEPTH); owed[p][v] = 0; end
         end
         repeat (3) @(negedge clk);
         rst_n = 1'b1;
@@ -174,17 +192,19 @@ module tb_router_top #(
 
         //T2: all inputs at once, random outputs (no same-port), lengths 1..8, random VCs, random credit and injection gaps
         random_delay = 1'b1;
-        for (int k = 0; k < int'(T2_PKTS); k++)
-            for (int p = 0; p < int'(NUM_PORTS); p++) begin
-                int o;
-                do o = $urandom_range(0, NUM_PORTS - 1); while (o == p);
-                queue_pkt(port_e'(p), mk_pkt(port_e'(o), $urandom_range(1, 8), PKT_ID_W'(id)), $urandom_range(0, NUM_VCS - 1));
-                id++;
-            end
+        queue_random();
         drain("T2", 4000);
+        $display("T2: %0d packets from 5 contending inputs delivered, %0d flits so far", T2_PKTS * NUM_PORTS, rx_flits);
+
+        //T3: same traffic with slow credits; must reach zero credits, never send without one, and recover
+        max_crd_dly = T3_CRD_DLY;
+        dry_hits = 0;
+        queue_random();
+        drain("T3", 12000);
+        if (dry_hits == 0) $fatal(1, "T3: no output VC ran out of credits, backpressure not tested");
         sb.check_end_of_test(ok);
         if (!ok) $fatal(1, "scoreboard end-of-test failed");
-        $display("T2: %0d packets from 5 contending inputs delivered intact, %0d flits total", T2_PKTS * NUM_PORTS, rx_flits);
+        $display("T3: slow credits, last credit used %0d times, all packets delivered intact, %0d flits total", dry_hits, rx_flits);
 
         $display("TEST PASSED");
         $finish;
